@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Product tokens: paper canvas, ink text, stamp accent. See docs/DESIGN_GUIDELINES.md. */
+:root {
+  --paper: #efe7d9;
+  --ink: #1a1714;
+  --stamp: #9b2c2c;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.hairline {
+  background-image: linear-gradient(to right, #cbbfa8 33%, rgba(255, 255, 255, 0) 0%);
+  background-position: bottom;
+  background-size: 6px 1px;
+  background-repeat: repeat-x;
+}

@@ -1,0 +1,156 @@
+import * as SecureStore from "expo-secure-store";
+
+/** Mobile HTTP client for the same FastAPI contract as the web console. */
+
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
+const TOKEN_KEY = "sdh_token";
+
+export type Document = {
+  id: string;
+  filename: string;
+  original_filename: string;
+  mime_type: string;
+  extension: string;
+  size_bytes: number;
+  kind: string;
+  has_ocr: boolean;
+  created_at: string;
+};
+
+export type Job = {
+  id: string;
+  type: string;
+  status: string;
+  output_document_id?: string | null;
+  error_message?: string | null;
+};
+
+export type OcrResult = {
+  id: string;
+  document_id: string;
+  raw_text: string;
+  language: string;
+  confidence: number;
+  word_count: number;
+  category: string;
+  category_confidence: number;
+  fields: Record<string, unknown>;
+  extracted?: Record<string, unknown>;
+  completeness: number;
+};
+
+export type GroqModelOption = {
+  id: string;
+  label: string;
+  note?: string;
+};
+
+export type GroqSettings = {
+  configured: boolean;
+  hint?: string | null;
+  model: string;
+  models: string[];
+  choices?: GroqModelOption[];
+};
+
+export type DocumentSummary = {
+  document_id: string;
+  summary: string;
+  model: string;
+  updated_at?: string | null;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+};
+
+export type StatsOverview = {
+  total_documents: number;
+  total_pdfs: number;
+  total_ocr_jobs: number;
+  avg_ocr_confidence: number;
+  avg_completeness: number;
+  categories: { category: string; count: number; avg_confidence: number; avg_completeness: number }[];
+  confidence_buckets: Record<string, number>;
+  file_types: Record<string, number>;
+};
+
+export async function getToken() {
+  return SecureStore.getItemAsync(TOKEN_KEY);
+}
+
+export async function setToken(token: string) {
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+}
+
+export async function clearToken() {
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const token = await getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    throw new Error(typeof data?.detail === "string" ? data.detail : `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+async function enqueue(path: string, body: unknown): Promise<Job> {
+  let job = await request<Job>(path, { method: "POST", body: JSON.stringify(body) });
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    if (job.status === "completed" || job.status === "failed") return job;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    job = await request<Job>(`/jobs/${job.id}`);
+  }
+  throw new Error("Timed out waiting for the job to finish");
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    request<{ access_token: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (name: string, email: string, password: string) =>
+    request<{ access_token: string }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    }),
+  me: () => request<{ name: string; email: string }>("/auth/me"),
+  documents: () => request<Document[]>("/documents"),
+  upload: async (uri: string, name: string, mime: string) => {
+    const form = new FormData();
+    form.append("files", { uri, name, type: mime } as unknown as Blob);
+    return request<Document[]>("/documents/upload", { method: "POST", body: form });
+  },
+  convert: (document_ids: string[], target = "pdf") =>
+    enqueue("/jobs/convert", { document_ids, target }),
+  merge: (document_ids: string[]) => enqueue("/jobs/merge", { document_ids }),
+  ocr: (document_id: string) => enqueue("/jobs/ocr", { document_id }),
+  ocrResult: (id: string) => request<OcrResult>(`/ocr/${id}`),
+  stats: () => request<StatsOverview>("/stats/overview"),
+  groqSettings: () => request<GroqSettings>("/settings/groq"),
+  saveGroqSettings: (body: { api_key?: string; model?: string }) =>
+    request<GroqSettings>("/settings/groq", { method: "PUT", body: JSON.stringify(body) }),
+  clearGroqSettings: () => request<GroqSettings>("/settings/groq", { method: "DELETE" }),
+  documentSummary: (id: string) => request<DocumentSummary>(`/documents/${id}/summary`),
+  createDocumentSummary: (id: string) =>
+    request<DocumentSummary>(`/documents/${id}/summary`, { method: "POST" }),
+  documentChat: (id: string) => request<ChatMessage[]>(`/documents/${id}/chat`),
+  askDocument: (id: string, question: string) =>
+    request<{ answer: string; model: string; messages: ChatMessage[] }>(`/documents/${id}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
+};

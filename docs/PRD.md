@@ -1,0 +1,312 @@
+# Product Requirements Document (PRD)
+
+**Product:** Smart Documents Hub  
+**Version:** 1.0.0  
+**Status:** Implemented (describes the shipped product and the requirements it satisfies)  
+**Owner:** Product team  
+**Related:** [Product documentation](./PRODUCT.md), [User stories](./USER_STORIES.md), [Traceability](./TRACEABILITY.md), [Guardrails](./GUARDRAILS.md)
+
+---
+
+## 1. Summary
+
+Smart Documents Hub is a document-processing workspace with a FastAPI core, a Next.js console, and an Expo mobile client. Operators authenticate, upload supported files, run convert / merge / OCR jobs, inspect classified extraction JSON, optionally brief and question a file with Groq, and review workspace statistics.
+
+This PRD is the requirements baseline for 1.0.0. New work must either fit these requirements or explicitly amend them in a later version.
+
+---
+
+## 2. Problem statement
+
+Operations desks receive mixed inbound files (photos, Office, PDF) and need to:
+
+1. Produce a PDF or an office/image export without a desktop conversion toolchain.
+2. Assemble ordered packets from heterogeneous sources.
+3. Read text from scans and photos, classify the document, and capture labeled facts.
+4. Ask factual questions about a file after it is imported.
+5. Observe processing volume and quality without exporting a spreadsheet.
+
+Generic converters do not classify, do not emit a complete extraction JSON, do not keep a job ledger, and do not offer grounded file Q&A in the same workspace.
+
+---
+
+## 3. Goals and non-goals
+
+### 3.1 Goals
+
+| ID | Goal | Success signal |
+| --- | --- | --- |
+| G-1 | One API for web and mobile document jobs | Both clients complete convert, merge, and OCR against `/jobs/*` |
+| G-2 | High-fidelity conversion when LibreOffice is present, usable fallbacks when it is not | Office files produce PDF in Docker; `.docx`/`.xlsx`/`.pptx` still convert locally |
+| G-3 | OCR that prefers native PDF text and otherwise rasters pages | Searchable PDFs skip raster when text is usable |
+| G-4 | Deterministic classification into twelve categories with extracted fields | Invoice, passport, and similar fixtures classify correctly in tests |
+| G-5 | Complete extraction JSON (`smartdocs.extraction.v2`) | JSON includes `information`, leftover `unlabeled`, and `recognized_text` |
+| G-6 | Opt-in language-model brief and Q&A, grounded in the file | No Groq key → convert/OCR still work; with key → brief/Q&A require readable text |
+| G-7 | Operator statistics for the authenticated workspace only | `/stats/overview` never includes another user’s rows |
+| G-8 | Safe-enough local demo, explicit production hardening | Demo user only if `DEMO_SEED=true`; `SECRET_KEY` documented as mandatory |
+
+### 3.2 Non-goals (1.0.0)
+
+| ID | Non-goal |
+| --- | --- |
+| NG-1 | Organization accounts, roles, SSO, SCIM |
+| NG-2 | Multi-tenant admin console |
+| NG-3 | Trained neural document classification or layout parsing as a service |
+| NG-4 | In-app field correction, annotation, or redaction editor |
+| NG-5 | Long-term records management, legal hold, or retention schedules |
+| NG-6 | Metered billing |
+| NG-7 | Real-time collaborative editing of PDFs |
+| NG-8 | Storing Groq keys in environment variables as the product path (keys are per user) |
+
+---
+
+## 4. Users and contexts
+
+Primary personas (see [PERSONAS.md](./PERSONAS.md)):
+
+- **P-OPS** Amina — document-control operator  
+- **P-AP** Luis — accounts payable  
+- **P-KYC** Priya — identity reviewer  
+- **P-FLD** Noah — field associate (mobile)  
+- **P-LEAD** Helen — operations lead  
+- **P-IT** Jordan — integrator / admin  
+
+Contexts: office browser (desktop/tablet), iOS/Android with camera, local development, Docker production-shaped stack.
+
+---
+
+## 5. Scope
+
+### 5.1 In scope
+
+- Email/password registration and login; JWT bearer auth.
+- Multi-file upload with extension allow-list and size cap.
+- Convert job with selectable export target.
+- Merge job with operator-defined order.
+- OCR job with classification, field extraction, completeness, JSON export.
+- Document library: list, get, download, delete (cascade OCR, insight, chat).
+- Groq settings: save (validated), clear, model choice.
+- Document brief create/get; document chat list/ask.
+- Health endpoint; stats overview.
+- Web console matching the journeys above.
+- Mobile tabs for Home, Convert, Merge, OCR, Q&A, Stats, Settings.
+- SQLite and PostgreSQL; optional Redis worker; local object storage.
+- Demo seed user.
+
+### 5.2 Out of scope
+
+Listed in §3.2 and [Guardrails](./GUARDRAILS.md).
+
+---
+
+## 6. Functional requirements
+
+Requirements use MoSCoW. **M** = must (shipped), **S** = should (shipped if noted), **C** = could (future), **W** = won’t (1.0.0).
+
+### 6.1 Identity and session
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-AUTH-01 | An operator can register with email, name, and password of at least 8 characters | M | `POST /auth/register` returns a bearer token; duplicate email returns 409 |
+| FR-AUTH-02 | An operator can sign in with email and password | M | Invalid credentials return 401 |
+| FR-AUTH-03 | Protected routes require `Authorization: Bearer` | M | Missing/invalid token returns 401 |
+| FR-AUTH-04 | Tokens expire according to `ACCESS_TOKEN_EXPIRE_MINUTES` (default 10,080 minutes) | M | JWT `exp` is set; expired tokens are rejected |
+| FR-AUTH-05 | `/auth/me` returns id, email, name, created_at, and whether Groq is configured | M | `groq_configured` is true only if an encrypted key exists |
+| FR-AUTH-06 | Web stores the token in `localStorage` key `sdh_token`; mobile uses SecureStore | M | Sign-out clears the token and returns to login |
+| FR-AUTH-07 | Optional demo operator `demo@example.com` / `demo1234` when `DEMO_SEED=true` | S | Seed is idempotent and skipped when the email exists |
+
+### 6.2 Documents
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-DOC-01 | Upload one or more files to `/documents/upload` | M | Each file becomes a `Document` of kind `original` |
+| FR-DOC-02 | Reject unsupported extensions | M | HTTP 400 with filename |
+| FR-DOC-03 | Reject files larger than `MAX_UPLOAD_MB` | M | HTTP 413 |
+| FR-DOC-04 | List documents for the current operator only, newest first | M | Another user’s files never appear |
+| FR-DOC-05 | Download streams the stored bytes with original filename | M | 404 if the blob is missing |
+| FR-DOC-06 | Delete removes the blob, OCR row, insight, chat, and nulls job output pointers | M | HTTP 204; subsequent GET is 404 |
+| FR-DOC-07 | `has_ocr` is true when an `OcrResult` exists for the document | M | Library and detail reflect OCR state |
+
+Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .jfif .pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .rtf .txt .csv`.
+
+### 6.3 Jobs
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-JOB-01 | Convert, merge, and OCR are persisted jobs with status `queued`, `processing`, `completed`, `failed` | M | Status transitions are recorded with `started_at` / `completed_at` |
+| FR-JOB-02 | Convert accepts `document_ids` (min 1), optional `filename`, optional `target` (default `pdf`) | M | Unknown target raises a clear error |
+| FR-JOB-03 | Merge accepts `document_ids` (min 2) and optional `filename` | M | Order of IDs is the packet order |
+| FR-JOB-04 | OCR accepts `document_id` and `convert_if_needed` (default true) | M | Non-PDF/office sources are converted before OCR |
+| FR-JOB-05 | Failed jobs store `error_message` and do not throw away prior documents | M | Status `failed` is visible to the client |
+| FR-JOB-06 | When Redis is configured and reachable, jobs may be processed by the worker | S | Fallback: in-process `process_job` |
+| FR-JOB-07 | Clients poll job status until completed/failed or 90 attempts × 1s | M | Timeout error if still running |
+| FR-JOB-08 | List jobs returns the latest 100 for the operator | M | Includes `duration_ms` when both timestamps exist |
+
+### 6.4 Conversion and merge
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-CVT-01 | Images become PDF pages with EXIF orientation and A4-aware page size | M | JPEG/PNG/TIFF/HEIF/WebP convert |
+| FR-CVT-02 | Office files convert via LibreOffice when installed, else Python fallbacks for docx/xlsx/pptx/txt/rtf | M | Docker image includes LibreOffice |
+| FR-CVT-03 | Export targets: pdf, docx, txt, rtf, html, xlsx, pptx, png, jpeg | M | Aliases such as `jpg` → `jpeg` work |
+| FR-CVT-04 | Multi-page PNG/JPEG export is a ZIP | M | Extension `.zip` when pages > 1 |
+| FR-CVT-05 | Multiple convert sources are merged to PDF before export | M | One output document |
+| FR-CVT-06 | Merge keeps operator order; consecutive images batch into PDF | M | Packet page order matches selection order |
+| FR-CVT-07 | Output documents are stored under `{user_id}/outputs/` with kind `pdf`, `merged_pdf`, or `converted` | M | Downloadable from the library |
+
+### 6.5 OCR and extraction
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-OCR-01 | Prefer native PDF text when `text_is_usable` | M | Provider name `pdf-text`, confidence 0.99 when used as primary |
+| FR-OCR-02 | Otherwise raster pages and run Tesseract or RapidOCR (`OCR_PROVIDER=auto\|tesseract\|rapidocr`) | M | Provider recorded on job `meta` |
+| FR-OCR-03 | Classify into the twelve `DocumentCategory` values with scores and confidence | M | Tests cover invoice vs job-description vs card |
+| FR-OCR-04 | Extract category-appropriate fields plus universal contacts/dates/amounts | M | `fields` and `entities` populated |
+| FR-OCR-05 | Emit `smartdocs.extraction.v2` with summary, type, information, contents, lists, unlabeled, recognized_lines, line_items, contacts, dates, amounts, ibans, recognized_text, file metadata | M | JSON download uses that schema |
+| FR-OCR-06 | Completeness is token coverage of captured structure vs recognized text | M | Empty text → 0; full coverage → 1.0 |
+| FR-OCR-07 | Re-running OCR replaces the previous result for that document | M | Unique `document_id` on `ocr_results` |
+| FR-OCR-08 | GET OCR re-runs extraction polish from stored `raw_text` so JSON stays current | M | `/ocr/{id}` and `/ocr/{id}/json` |
+
+### 6.6 Language model
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-LLM-01 | Operators save a Groq API key after live validation | M | Invalid key rejected; key stored encrypted |
+| FR-LLM-02 | Key hint shows first 4 and last 4 characters | M | Full key never returned |
+| FR-LLM-03 | Operators may clear the key | M | `configured` becomes false |
+| FR-LLM-04 | Model list includes Llama 3.3 70B (default), Llama 3.1 8B Instant, Llama 4 Scout, GPT-OSS 20B, Gemma 2 9B | M | Settings UI shows labels and notes |
+| FR-LLM-05 | Brief uses a fixed operations-desk prompt (Brief + Key facts bullets) | M | Stored on `document_insights` |
+| FR-LLM-06 | Q&A uses only the document; if missing, answer “The file does not say.” | M | System prompt in `llm.py` |
+| FR-LLM-07 | Questions 1–4000 characters; chat history last 20 sent, last 50 returned | M | Schema `AskRequest` |
+| FR-LLM-08 | Context clipped to 24,000 characters | M | `document_plain_text` |
+| FR-LLM-09 | If the chosen model fails, fall back to `llama-3.1-8b-instant` | S | `groq.py` |
+| FR-LLM-10 | Convert/OCR work without a Groq key | M | Settings empty does not block jobs |
+
+### 6.7 Statistics
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-STA-01 | Overview includes document, PDF, OCR job, and storage totals | M | `/stats/overview` |
+| FR-STA-02 | Averages: OCR confidence, completeness, processing milliseconds | M | Mean of non-null values |
+| FR-STA-03 | Languages and file types as histograms | M | Keys are language codes / extensions |
+| FR-STA-04 | Per-category count and averages | M | Sorted by count descending |
+| FR-STA-05 | Top 12 field names by occurrence | M | From `OcrResult.fields` keys |
+| FR-STA-06 | Confidence buckets: high ≥ 0.8, medium ≥ 0.5, else low | M | Counts only |
+| FR-STA-07 | Timeline of last 14 UTC days: uploads, conversions, merges, OCR jobs | M | Zero-filled days included |
+
+### 6.8 Clients
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-WEB-01 | Landing explains convert, merge, OCR, Q&A, statistics | M | `/` |
+| FR-WEB-02 | Authenticated chrome: Overview, Convert, Merge, OCR, Q&A, Library, Statistics, Settings | M | `/app/*` |
+| FR-WEB-03 | Convert UI lists all export targets | M | Buttons for pdf through jpeg |
+| FR-WEB-04 | Merge UI supports reorder | M | Move up/down |
+| FR-WEB-05 | OCR UI copy and download JSON | M | Clipboard + attachment download |
+| FR-WEB-06 | Statistics page charts timeline, categories, types, languages, buckets | M | Recharts |
+| FR-WEB-07 | Unauthenticated `/app` redirects to login | M | Token check in layout |
+| FR-MOB-01 | Tabs: Home, Convert, Merge, OCR, Q&A, Stats, Settings | M | Expo Router tabs |
+| FR-MOB-02 | Camera and photo library permissions for capture | M | `app.json` usage strings |
+| FR-MOB-03 | API base URL configurable via `EXPO_PUBLIC_API_URL` | M | LAN / emulator documented |
+
+### 6.9 Operability
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-OPS-01 | `GET /health` returns status ok and app name | M | No auth |
+| FR-OPS-02 | CORS origins from `CORS_ORIGINS` plus localhost/LAN regex | M | Web and Expo origins |
+| FR-OPS-03 | Docker Compose runs Postgres, Redis, API, worker, web | M | `docker compose up --build` |
+| FR-OPS-04 | Startup creates tables and additive columns (`extracted`, Groq columns) | M | SQLite and Postgres paths |
+
+---
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Target |
+| --- | --- | --- |
+| NFR-01 | API processable locally on Python 3.9+ | Documented in README |
+| NFR-02 | Web on Node 20+ | Documented in README |
+| NFR-03 | Upload cap default 50 MB, configurable | `MAX_UPLOAD_MB` |
+| NFR-04 | Passwords hashed with bcrypt | `passlib` |
+| NFR-05 | Groq keys encrypted with Fernet derived from `SECRET_KEY` | `services/secrets.py` |
+| NFR-06 | Image decompression bomb limit 80,000,000 pixels | Pillow `MAX_IMAGE_PIXELS` |
+| NFR-07 | Groq HTTP timeout 90s (chat), 20s (key validation) | `groq.py` |
+| NFR-08 | Worker survives Redis blips (retry loop 3s) | `worker.py` |
+| NFR-09 | SQLAlchemy pool_pre_ping for Postgres | `db.py` |
+| NFR-10 | Production `SECRET_KEY` must be changed | README + guardrails |
+| NFR-11 | Redis port must not be public | README + guardrails |
+| NFR-12 | Tests cover classify, conversion targets, OCR layout, Groq settings/chat | `apps/api/tests/` |
+
+---
+
+## 8. User experience requirements
+
+| ID | Requirement |
+| --- | --- |
+| UX-01 | Visual language: paper background `#EFE7D9`, ink `#1A1714`, stamp `#9B2C2C`, forest `#1F4D3A` |
+| UX-02 | Display serif Fraunces; UI sans Public Sans |
+| UX-03 | Dark sidebar `#221e1a` with paper text; active nav inverts to paper/ink |
+| UX-04 | Primary destructive/accent actions use stamp (OCR extract, landing CTA) |
+| UX-05 | Ink filled buttons for convert/confirm; outline ink for secondary |
+| UX-06 | Copy is operational English (“Write a brief”, “The file does not say”), not chatbot marketing |
+| UX-07 | Errors surface the API `detail` string in stamp color |
+| UX-08 | Mobile tab bar uses paper background, stamp active tint |
+
+Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
+
+---
+
+## 9. Data and privacy requirements
+
+| ID | Requirement |
+| --- | --- |
+| DR-01 | All documents, jobs, OCR, insights, and chat rows include `user_id` and are filtered by it |
+| DR-02 | Object keys are prefixed with `user_id` |
+| DR-03 | Language-model keys are encrypted at rest; API returns only a hint |
+| DR-04 | Chat and briefs persist for the operator until the document is deleted |
+| DR-05 | No analytics SDK ships in 1.0.0; stats are computed from the operator’s own tables |
+
+---
+
+## 10. Dependencies and assumptions
+
+- Groq account and API key are the operator’s responsibility.
+- LibreOffice and Tesseract are present in the API Docker image; local macOS/Windows may use RapidOCR and Python fallbacks.
+- Clients can reach the API (localhost, LAN IP, or `10.0.2.2` for Android emulator).
+- Operators process files they are entitled to process.
+
+---
+
+## 11. Risks and mitigations
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| OCR misclassifies a document | Wrong field set | Scores + type confidence + full `recognized_text` always retained |
+| Heuristic extraction misses a total | AP error | Completeness, unlabeled leftover, JSON review |
+| Groq hallucinates | Bad operational decision | Grounded prompt; “The file does not say”; temperature 0.2 |
+| Large files / huge images | Worker OOM | 50 MB cap; 80 MP pixel cap |
+| `SECRET_KEY` left default | Token and Groq-key compromise | README, `.env.example`, guardrails |
+| In-process jobs block the API | Latency under load | `WORKER_QUEUE` + Redis worker |
+| Demo credentials on a public deploy | Unauthorized access | `DEMO_SEED=false` in production |
+
+---
+
+## 12. Release criteria (1.0.0)
+
+- [x] Auth, upload, convert, merge, OCR, stats, settings, brief, Q&A available on API and web.
+- [x] Mobile tabs cover the same jobs.
+- [x] Docker Compose starts the production-shaped stack.
+- [x] Extraction schema versioned as `smartdocs.extraction.v2`.
+- [x] API tests for classify, conversion, OCR layout, and LLM router.
+- [x] Product documentation set in `docs/` aligned with source.
+
+---
+
+## 13. Open questions (post-1.0)
+
+| ID | Question | Implication |
+| --- | --- | --- |
+| OQ-1 | When should S3/MinIO replace local disk? | Storage adapter already named |
+| OQ-2 | Should completeness be field-recall against `EXPECTED_FIELDS` as well as token coverage? | Metrics definition |
+| OQ-3 | Organization and role model? | AuthN/AuthZ redesign |
+| OQ-4 | Human correction loop for fields? | New UI and audit trail |

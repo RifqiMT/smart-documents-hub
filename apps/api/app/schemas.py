@@ -1,0 +1,251 @@
+"""Public request and response models for the Smart Documents Hub HTTP API.
+
+Field names and meanings match docs/VARIABLES.md. Descriptions appear in OpenAPI.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, EmailStr, Field
+
+from .models import DocumentCategory, DocumentKind, JobStatus, JobType
+
+
+class TokenResponse(BaseModel):
+    """JWT issued at register or login."""
+
+    access_token: str = Field(description="HS256 JWT. Send as Authorization: Bearer. Subject is User.id.")
+    token_type: str = Field(default="bearer", description="Always bearer.")
+
+
+class UserCreate(BaseModel):
+    """Registration payload."""
+
+    email: EmailStr = Field(description="Login email. Stored lowercase. Must be unique.")
+    password: str = Field(min_length=8, description="Password, minimum eight characters. Stored as a bcrypt hash only.")
+    name: str = Field(min_length=1, max_length=120, description="Display name shown in the workspace chrome.")
+
+
+class UserLogin(BaseModel):
+    """Login payload."""
+
+    email: EmailStr = Field(description="Login email.")
+    password: str = Field(description="Password in clear text on the wire (use TLS in production).")
+
+
+class UserOut(BaseModel):
+    """Authenticated operator profile. Never includes the password hash or Groq key."""
+
+    id: str = Field(description="Operator UUID.")
+    email: EmailStr = Field(description="Login email.")
+    name: str = Field(description="Display name.")
+    created_at: datetime = Field(description="Account created timestamp.")
+    groq_configured: bool = Field(
+        default=False,
+        description="True when an encrypted Groq API key is stored for this operator.",
+    )
+
+    model_config = {"from_attributes": True}
+
+
+class DocumentOut(BaseModel):
+    """Library item: an original upload or a convert/merge output."""
+
+    id: str = Field(description="Document UUID.")
+    filename: str = Field(description="Stored display name.")
+    original_filename: str = Field(description="Name used when downloading.")
+    mime_type: str = Field(description="MIME type of the stored bytes.")
+    extension: str = Field(description="Lowercase suffix including the dot, for example .pdf.")
+    size_bytes: int = Field(description="Byte length of the stored object.")
+    kind: DocumentKind = Field(description="Role in the pipeline: original, pdf, merged_pdf, ocr_source, or converted.")
+    page_count: Optional[int] = Field(default=None, description="PDF page count when known.")
+    created_at: datetime = Field(description="Row created timestamp.")
+    has_ocr: bool = Field(default=False, description="True when an OcrResult exists for this document.")
+
+    model_config = {"from_attributes": True}
+
+
+class ConvertRequest(BaseModel):
+    """Enqueue a convert job."""
+
+    document_ids: List[str] = Field(min_length=1, description="Owned document UUIDs to convert. Order is preserved.")
+    filename: Optional[str] = Field(default=None, description="Optional output file name.")
+    target: Optional[str] = Field(
+        default="pdf",
+        description="Export format: pdf, docx, txt, rtf, html, xlsx, pptx, png, or jpeg (aliases such as jpg are accepted).",
+    )
+
+
+class MergeRequest(BaseModel):
+    """Enqueue a merge job. Packet order is document_ids order."""
+
+    document_ids: List[str] = Field(min_length=2, description="At least two owned document UUIDs, in packet order.")
+    filename: Optional[str] = Field(default=None, description="Optional output PDF name.")
+
+
+class OcrRequest(BaseModel):
+    """Enqueue an OCR and classification job."""
+
+    document_id: str = Field(description="Owned document UUID to read.")
+    convert_if_needed: bool = Field(
+        default=True,
+        description="When true, non-PDF sources are converted to PDF before OCR.",
+    )
+
+
+class JobOut(BaseModel):
+    """Persisted convert, merge, or OCR job."""
+
+    id: str = Field(description="Job UUID.")
+    type: JobType = Field(description="convert, merge, or ocr.")
+    status: JobStatus = Field(description="queued, processing, completed, or failed.")
+    input_document_ids: List[str] = Field(description="Documents consumed, in order.")
+    output_document_id: Optional[str] = Field(
+        default=None,
+        description="Output document UUID for convert/merge. Null for OCR.",
+    )
+    ocr_result_id: Optional[str] = Field(default=None, description="OcrResult UUID when type is ocr and the job completed.")
+    error_message: Optional[str] = Field(default=None, description="Failure reason when status is failed.")
+    meta: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Job extras: target, page_count, provider, category, output_filename, and similar.",
+    )
+    duration_ms: Optional[int] = Field(
+        default=None,
+        description="Processing time in milliseconds when started_at and completed_at are both set.",
+    )
+    created_at: datetime = Field(description="When the job was enqueued.")
+    started_at: Optional[datetime] = Field(default=None, description="When processing began.")
+    completed_at: Optional[datetime] = Field(default=None, description="When processing ended (success or failure).")
+
+    model_config = {"from_attributes": True}
+
+
+class OcrResultOut(BaseModel):
+    """OCR row plus a freshly polished extraction payload."""
+
+    id: str = Field(description="OCR result UUID.")
+    document_id: str = Field(description="Document that was read.")
+    job_id: Optional[str] = Field(default=None, description="Job that produced this result.")
+    raw_text: str = Field(description="Cleaned recognized text used for classification and JSON.")
+    language: str = Field(description="Detected language code, for example en, or und if unknown.")
+    confidence: float = Field(description="Engine OCR confidence from 0 to 1.")
+    word_count: int = Field(description="Whitespace-separated token count of cleaned text.")
+    char_count: int = Field(description="Character length of cleaned text.")
+    page_count: int = Field(description="Pages actually read.")
+    category: DocumentCategory = Field(description="Heuristic document type.")
+    category_confidence: float = Field(description="Dominance of the winning category, 0 to 1.")
+    category_scores: Dict[str, float] = Field(description="Normalized score mix across categories that scored.")
+    fields: Dict[str, Any] = Field(description="Machine-key labeled fields after polish (invoice_number, total, …).")
+    entities: List[Dict[str, Any]] = Field(description="Typed spans: email, phone, date, amount, iban, url.")
+    extracted: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Operator-facing smartdocs.extraction.v2 JSON (information, unlabeled, recognized_text, file, …).",
+    )
+    completeness: float = Field(
+        description="Token coverage of captured structure versus recognized text, 0 to 1. Empty text is 0.",
+    )
+    created_at: datetime = Field(description="When the OCR row was stored.")
+
+    model_config = {"from_attributes": True}
+
+
+class CategoryStat(BaseModel):
+    """Per-category aggregates on the statistics overview."""
+
+    category: str = Field(description="DocumentCategory value, for example invoice.")
+    count: int = Field(description="OCR rows in this category.")
+    avg_confidence: float = Field(description="Mean engine OCR confidence in the category.")
+    avg_completeness: float = Field(description="Mean completeness in the category.")
+    avg_word_count: float = Field(description="Mean word count in the category.")
+
+
+class TimelinePoint(BaseModel):
+    """One UTC day in the rolling 14-day activity window."""
+
+    date: str = Field(description="ISO calendar date YYYY-MM-DD.")
+    uploads: int = Field(description="Documents created that day.")
+    conversions: int = Field(description="Convert jobs created that day.")
+    merges: int = Field(description="Merge jobs created that day.")
+    ocr_jobs: int = Field(description="OCR jobs created that day.")
+
+
+class StatsOverview(BaseModel):
+    """Workspace-scoped operational metrics for the authenticated operator."""
+
+    total_documents: int = Field(description="Count of document rows.")
+    total_pdfs: int = Field(description="Documents whose extension is .pdf or whose MIME type ends with pdf.")
+    total_ocr_jobs: int = Field(description="Jobs of type ocr.")
+    total_storage_bytes: int = Field(description="Sum of document size_bytes.")
+    avg_ocr_confidence: float = Field(description="Mean OcrResult.confidence, or 0 if none.")
+    avg_completeness: float = Field(description="Mean OcrResult.completeness, or 0 if none.")
+    avg_processing_ms: float = Field(description="Mean Job.duration_ms among jobs that have a duration.")
+    languages: Dict[str, int] = Field(description="Histogram of OCR language codes.")
+    file_types: Dict[str, int] = Field(description="Histogram of document extensions.")
+    categories: List[CategoryStat] = Field(description="Per-category volume and quality, largest first.")
+    timeline: List[TimelinePoint] = Field(description="Fourteen UTC days, zero-filled.")
+    top_fields: List[Dict[str, Any]] = Field(description="Top twelve machine field keys by occurrence, each {field, count}.")
+    confidence_buckets: Dict[str, int] = Field(
+        description="OCR confidence mix: high (>=0.8), medium (>=0.5), low (otherwise).",
+    )
+
+
+class GroqSettingsIn(BaseModel):
+    """Save or update language-model settings. api_key is required if none is stored yet."""
+
+    api_key: Optional[str] = Field(default=None, description="Groq API key. Validated live, then stored encrypted. Never returned.")
+    model: Optional[str] = Field(default=None, description="Groq model id, for example llama-3.3-70b-versatile.")
+
+
+class GroqModelOption(BaseModel):
+    """One selectable language model."""
+
+    id: str = Field(description="Groq model id.")
+    label: str = Field(description="Friendly name shown in Settings.")
+    note: str = Field(default="", description="Short guidance, for example Faster replies.")
+
+
+class GroqSettingsOut(BaseModel):
+    """Language-model settings. The raw key is never included."""
+
+    configured: bool = Field(description="True when an encrypted Groq key is stored.")
+    hint: Optional[str] = Field(default=None, description="Masked key reminder (first 4 … last 4) or 'saved'.")
+    model: str = Field(description="Currently selected model id.")
+    models: List[str] = Field(description="Allowed model ids.")
+    choices: List[GroqModelOption] = Field(default_factory=list, description="Models with labels and notes for the Settings UI.")
+
+
+class DocumentSummaryOut(BaseModel):
+    """Stored file brief for one document."""
+
+    document_id: str = Field(description="Document UUID.")
+    summary: str = Field(description="Operations-desk brief (UI: brief). Grounded in the file.")
+    model: str = Field(description="Groq model that wrote the brief.")
+    updated_at: Optional[datetime] = Field(default=None, description="Last brief write.")
+
+
+class AskRequest(BaseModel):
+    """Question about one imported document."""
+
+    question: str = Field(min_length=1, max_length=4000, description="Operator question, 1 to 4000 characters.")
+
+
+class ChatMessageOut(BaseModel):
+    """One turn in a document Q&A thread."""
+
+    id: str = Field(description="Message UUID.")
+    role: str = Field(description="user or assistant.")
+    content: str = Field(description="Question or answer body.")
+    created_at: datetime = Field(description="When the message was stored.")
+
+    model_config = {"from_attributes": True}
+
+
+class AskResponse(BaseModel):
+    """Answer plus the refreshed thread."""
+
+    answer: str = Field(description="Latest assistant reply. Uses only the document; otherwise states that the file does not say.")
+    model: str = Field(description="Model id used for this completion.")
+    messages: List[ChatMessageOut] = Field(description="Thread after this turn, oldest first, up to 50 messages.")

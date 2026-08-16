@@ -1,0 +1,202 @@
+# Metrics and OKRs
+
+**Product:** Smart Documents Hub  
+**Version:** 1.0.0  
+**Audience:** Product, operations, and engineering  
+**Related:** [Variables catalog](./VARIABLES.md) (formulas and field locations), [PRD](./PRD.md)
+
+This document separates **product metrics** (what the workspace already computes or can compute from existing tables) from **OKR metrics** (how the product team should set objectives). Formulas reuse canonical variable names.
+
+---
+
+## 1. Measurement principles
+
+1. **Workspace-scoped.** In-app statistics never mix operators. Team OKRs that need a fleet view must be computed outside the product (logs, warehouse) until an admin tenant exists.
+2. **Named formulas.** If a dashboard number is not in [VARIABLES.md](./VARIABLES.md), do not present it as a product metric.
+3. **Ratios are 0–1 in storage**, percentages in UI (`pct`, `as_percent`).
+4. **Jobs are the unit of processing work.** Uploads are not jobs; they increment `timeline.uploads` only.
+5. **Classification is assistive.** Do not publish “classification accuracy” as a customer-facing SLA without a labeled evaluation set.
+6. **Language-model quality is groundedness-first.** Prefer “answer refused when unsupported” over fluency scores.
+
+---
+
+## 2. Product metrics (shipped in `/stats/overview`)
+
+These metrics are implemented in `apps/api/app/services/stats.py` and shown on Overview and Statistics.
+
+### 2.1 Volume
+
+| Metric ID | Friendly name | Variable | Formula | Why it matters | Owner view | Example |
+| --- | --- | --- | --- | --- | --- | --- |
+| PM-VOL-01 | Document volume | `total_documents` | Count of `Document` rows for the operator | Size of the library | P-LEAD, P-OPS | `42` |
+| PM-VOL-02 | PDF inventory | `total_pdfs` | Count of documents with `.pdf` extension or PDF MIME | How much of the library is already PDF | P-OPS | `28` |
+| PM-VOL-03 | OCR throughput | `total_ocr_jobs` | Count of `Job` where `type = ocr` | Extraction load | P-LEAD, P-AP | `17` |
+| PM-VOL-04 | Storage footprint | `total_storage_bytes` | Sum of `size_bytes` | Capacity planning | P-IT, P-LEAD | `12.0 MB` |
+| PM-VOL-05 | Daily uploads | `timeline[].uploads` | Documents created per UTC day, last 14 days | Inbound demand | P-LEAD | `6` on 2026-08-16 |
+| PM-VOL-06 | Daily conversions | `timeline[].conversions` | Convert jobs created per day | Convert load | P-OPS | `4` |
+| PM-VOL-07 | Daily merges | `timeline[].merges` | Merge jobs created per day | Packet assembly load | P-OPS | `1` |
+| PM-VOL-08 | Daily OCR | `timeline[].ocr_jobs` | OCR jobs created per day | Extraction load | P-AP | `3` |
+
+**Interpretation notes**
+
+- `total_pdfs` includes uploaded PDFs, not only convert outputs.
+- Timeline uses **job/document `created_at`**, not `completed_at`. A job that fails still counts on the day it was enqueued.
+- The window is **14 UTC days**, zero-filled.
+
+### 2.2 Quality
+
+| Metric ID | Friendly name | Variable | Formula | Why it matters | Guardrail | Example |
+| --- | --- | --- | --- | --- | --- | --- |
+| PM-QLT-01 | Average OCR confidence | `avg_ocr_confidence` | Mean of `OcrResult.confidence` | Engine read quality | Not a legal accuracy claim | `0.88` |
+| PM-QLT-02 | Average completeness | `avg_completeness` | Mean of `OcrResult.completeness` | How much text landed in JSON structure | High score can include `unlabeled` | `0.81` |
+| PM-QLT-03 | High-confidence share | `confidence_buckets.high / total OCR rows` | Count `confidence >= 0.8` divided by OCR row count | Desk quality mix | Denominator is OCR rows, not jobs | `12/17 ≈ 71%` |
+| PM-QLT-04 | Medium-confidence share | `medium / n` | `0.5 <= confidence < 0.8` | Review workload |  | `24%` |
+| PM-QLT-05 | Low-confidence share | `low / n` | `confidence < 0.5` | Rescan candidates |  | `6%` |
+| PM-QLT-06 | Category mix | `categories[].count` | OCR rows per `category` | Whether the desk is seeing the expected document types | Heuristic labels | `invoice: 9` |
+| PM-QLT-07 | Category OCR confidence | `categories[].avg_confidence` | Mean confidence within category | Which types scan poorly |  | Passport `0.62` |
+| PM-QLT-08 | Category completeness | `categories[].avg_completeness` | Mean completeness within category | Which types drop text |  | Invoice `0.90` |
+| PM-QLT-09 | Field coverage leaders | `top_fields` | Top 12 `fields` keys by occurrence | Whether invoices actually yield `total` | Machine keys, not friendly labels | `total: 8` |
+
+**Derived metric (not stored, recommended for ops review):**
+
+\[
+\text{High-confidence rate} = \frac{\text{confidence\_buckets.high}}{\sum \text{buckets}}
+\]
+
+When there are zero OCR rows, do not divide; the product shows empty charts and averages of `0`.
+
+### 2.3 Performance
+
+| Metric ID | Friendly name | Variable | Formula | Why it matters | Example |
+| --- | --- | --- | --- | --- | --- |
+| PM-PRF-01 | Average processing time | `avg_processing_ms` | Mean of non-null `duration_ms` | Worker health | `3120 ms` |
+| PM-PRF-02 | Job duration | `duration_ms` | `(completed_at - started_at)` in ms | Outlier detection on Overview | `2840` |
+
+Failed jobs still have duration if both timestamps are set. A rising average with stable volume often means OCR on large PDFs or LibreOffice contention.
+
+### 2.4 Mix
+
+| Metric ID | Friendly name | Variable | Formula | Why it matters | Example |
+| --- | --- | --- | --- | --- | --- |
+| PM-MIX-01 | Language mix | `languages` | Count by `language` code | OCR language pack planning | `en: 14` |
+| PM-MIX-02 | File-type mix | `file_types` | Count by `extension` | Capture vs office vs PDF | `.jpg: 12` |
+
+### 2.5 Product metrics that exist in data but are not on the dashboard
+
+The team may compute these from the same tables without new instrumentation.
+
+| Metric ID | Friendly name | Formula | Use |
+| --- | --- | --- | --- |
+| PM-EXT-01 | Job success rate | `count(status=completed) / count(jobs)` per type | Reliability |
+| PM-EXT-02 | Job failure rate | `count(status=failed) / count(jobs)` | Reliability |
+| PM-EXT-03 | OCR attach rate | `count(documents with has_ocr) / total_documents` | Whether the library is being read |
+| PM-EXT-04 | Groq adoption | `count(users with groq_configured) / count(users)` (fleet) | LLM attach |
+| PM-EXT-05 | Brief attach rate | `count(DocumentInsight) / count(documents with readable text)` | Q&A funnel |
+| PM-EXT-06 | Questions per document | `count(chat messages role=user) / count(documents with chat)` | Engagement |
+| PM-EXT-07 | Convert-to-download | Completed convert jobs with `output_document_id` not null | Happy path |
+| PM-EXT-08 | Merge packet size | Mean `meta.source_count` on merge jobs | Packet complexity |
+
+---
+
+## 3. Instrumentation map
+
+| Metric family | Source tables | API | Web | Mobile |
+| --- | --- | --- | --- | --- |
+| Volume, quality, mix, 14-day | `documents`, `jobs`, `ocr_results` | `GET /stats/overview` | `/app`, `/app/stats` | Home, Stats |
+| Job ledger | `jobs` | `GET /jobs` | Overview table | Home |
+| LLM usage | `document_insights`, `document_chat_messages`, `users` | Not aggregated in 1.0.0 | Settings / Q&A | Settings / Q&A |
+
+There is **no third-party analytics SDK** in 1.0.0.
+
+---
+
+## 4. Product-team OKRs
+
+OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be taken from a representative workspace (or a staging corpus), not invented in this document.
+
+### Objective 1 — Make conversion and merge the default desk toolchain
+
+**Why:** P-OPS and P-FLD succeed when packets leave the workspace without desktop Acrobat.
+
+| Key result | Metric | Target (illustrative) | Source |
+| --- | --- | --- | --- |
+| KR1.1 | Job success rate for `convert` (PM-EXT-01) | ≥ 98% of convert jobs `completed` on the evaluation corpus | `jobs` |
+| KR1.2 | Job success rate for `merge` | ≥ 98% on packets of 2–10 supported files | `jobs` |
+| KR1.3 | Share of convert jobs using a non-PDF target | Track; no vanity target until usage is known | `job.meta.target` |
+| KR1.4 | Time-to-first-completed-job for a new operator | ≤ 5 minutes from register to a `completed` job in usability tests | Moderated test |
+
+### Objective 2 — Extraction JSON that an AP or KYC reviewer will actually file
+
+**Why:** P-AP and P-KYC will not trust a blob. Completeness and labeled fields must be inspectable.
+
+| Key result | Metric | Target (illustrative) | Source |
+| --- | --- | --- | --- |
+| KR2.1 | Invoice fixture set: share with non-empty `information.Total` and `Invoice number` | ≥ 90% on the maintained invoice fixtures | Classify/extract tests + labeled set |
+| KR2.2 | Passport fixture set: share with `passport_number` or MRZ | ≥ 85% on readable MRZ scans | Fixtures |
+| KR2.3 | Mean `avg_completeness` on the evaluation workspace | ≥ 0.80 | PM-QLT-02 |
+| KR2.4 | High-confidence rate | ≥ 0.70 | PM-QLT-03 |
+| KR2.5 | Classification agreement vs human labels on a 100-document gold set | ≥ 0.80 overall; publish confusion matrix internally | Offline eval (not in-app) |
+
+**Anti-target:** Do not set KR2.5 as a customer SLA. Classification is heuristic.
+
+### Objective 3 — Grounded file Q&A that does not invent facts
+
+**Why:** P-KYC’s constraint is the product’s constraint.
+
+| Key result | Metric | Target (illustrative) | Source |
+| --- | --- | --- | --- |
+| KR3.1 | Unsupported-question eval: share of answers that refuse (`The file does not say` or equivalent) | ≥ 95% on a 40-item “not in file” set | Offline eval |
+| KR3.2 | Supported-question eval: factual match | ≥ 90% exact or equivalent on a 40-item set | Offline eval |
+| KR3.3 | Settings save success for valid Groq keys | 100% of keys that Groq accepts | `PUT /settings/groq` |
+| KR3.4 | Zero incidents of returning the raw Groq key in API responses | 0 | Security review |
+
+### Objective 4 — Operable by P-IT without folklore
+
+**Why:** If Compose, env, and limits are unclear, the product does not ship.
+
+| Key result | Metric | Target | Source |
+| --- | --- | --- | --- |
+| KR4.1 | Fresh clone to web login via README | ≤ 20 minutes on a developer machine | Time-to-hello |
+| KR4.2 | `GET /health` success on Compose | 100% after healthy depends_on | Compose |
+| KR4.3 | Production checklist: `SECRET_KEY` not default, `DEMO_SEED=false`, Redis not public | 100% of shared deploys | [Guardrails](./GUARDRAILS.md) |
+| KR4.4 | Documentation set complete vs [Documentation standard](./DOCUMENTATION_STANDARD.md) | All required files present | This folder |
+
+### Objective 5 — Mobile capture is a first-class path
+
+**Why:** P-FLD’s job fails if the camera and LAN API are afterthoughts.
+
+| Key result | Metric | Target | Source |
+| --- | --- | --- | --- |
+| KR5.1 | Physical-device convert using `EXPO_PUBLIC_API_URL` on LAN | Documented and tested each release | US-MOB-01 |
+| KR5.2 | Camera and library permission strings remain accurate | 100% of store/dev builds | `app.json` |
+| KR5.3 | Mobile job success rate within 2 points of web on the same API | Parity test | Jobs |
+
+---
+
+## 5. OKR scoring
+
+Use a 0.0–1.0 score per KR (Google-style). A KR at 0.7 is healthy stretch. Do not average product metrics that have different denominators (jobs vs documents vs OCR rows) into a single “health score” on the Statistics page — that would invent a variable that does not exist in the catalog.
+
+---
+
+## 6. Cadence
+
+| Cadence | What to review | Who |
+| --- | --- | --- |
+| Daily (desk) | Overview recent jobs, failures | P-OPS |
+| Weekly | Stats 14-day lines, confidence buckets, category mix | P-LEAD |
+| Sprint | Job success rates, fixture tests, documentation drift | Product + engineering |
+| Quarterly | Gold-set classification, Q&A groundedness eval, OKR score | Product team |
+
+---
+
+## 7. What we will not put on the customer dashboard
+
+| Number | Reason |
+| --- | --- |
+| “AI accuracy %” without a gold set | Unnamed formula |
+| Fleet-wide totals inside an operator session | Breaks isolation |
+| Groq token spend | Not instrumented; belongs to the operator’s Groq account |
+| Classification confidence as a legal determination | Heuristic scores |
+
+When a new metric is added to `/stats/overview`, add a row to [VARIABLES.md](./VARIABLES.md) and to §2 of this file in the same change.

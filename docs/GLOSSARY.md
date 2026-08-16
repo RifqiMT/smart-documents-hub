@@ -1,0 +1,34 @@
+# Glossary
+
+**Product:** Smart Documents Hub  
+**Version:** 1.0.0
+
+Terms below are used across the documentation set. Variable-level definitions live in [VARIABLES.md](./VARIABLES.md).
+
+| Term | Meaning |
+| --- | --- |
+| **Brief** | Language-model file overview stored on `document_insights` (API field `summary`). UI copy says “brief.” |
+| **Category / document type** | One of twelve `DocumentCategory` values assigned by heuristics. |
+| **Completeness** | Token coverage of structured JSON versus recognized text (0–1). Not field-recall accuracy. |
+| **Convert** | Job that writes a file in a chosen target format. |
+| **Desk / workspace** | An authenticated operator’s isolated library and jobs. |
+| **Extraction JSON** | `smartdocs.extraction.v2` payload. |
+| **Friendly name** | Human label (`Invoice number`) as opposed to the machine key (`invoice_number`). |
+| **Grounded** | Model output may use only the supplied file. |
+| **Job** | Persisted convert, merge, or OCR unit of work. |
+| **Kind** | Role of a `Document` (`original`, `pdf`, `merged_pdf`, `converted`, …). |
+| **Merge** | Job that concatenates sources into one PDF in operator order. |
+| **MRZ** | Machine-readable zone on a passport. |
+| **Native PDF text** | Embedded text extracted without raster OCR. |
+| **OCR confidence** | Engine’s character-read confidence (0–1). |
+| **Operator** | Authenticated human using the workspace (persona-level “user”). |
+| **Packet** | Ordered set of files merged to PDF. |
+| **Paper / ink / stamp / forest** | Design tokens. See Design guidelines. |
+| **Provider** | OCR backend name (`pdf-text`, `tesseract`, `rapidocr`). |
+| **Q&A** | Per-document Groq chat. |
+| **Queue** | Redis list `smartdocs:jobs`. |
+| **Recognized text** | Cleaned OCR/native text (`raw_text` / `recognized_text`). |
+| **Target** | Convert export format id (`pdf`, `docx`, …). |
+| **Type confidence** | Heuristic dominance of the winning category (0–1). |
+| **Unlabeled** | Leftover text not mapped to fields or sections. |
+| **Worker** | `python -m app.worker` process. |

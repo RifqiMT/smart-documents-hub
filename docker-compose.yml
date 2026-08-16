@@ -1,0 +1,88 @@
+# Smart Documents Hub — production-shaped stack
+# Postgres, Redis, API (Tesseract + LibreOffice), worker, Next.js web.
+# Change SECRET_KEY and set DEMO_SEED=false before any shared deploy. See docs/GUARDRAILS.md.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: smartdocs
+      POSTGRES_PASSWORD: smartdocs
+      POSTGRES_DB: smartdocs
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartdocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://smartdocs:smartdocs@postgres:5432/smartdocs
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/storage
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-use-a-long-random-string}
+      OCR_PROVIDER: auto
+      WORKER_QUEUE: "true"
+      DEMO_SEED: "true"
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081
+    volumes:
+      - storagedata:/data/storage
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  worker:
+    build:
+      context: ./apps/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://smartdocs:smartdocs@postgres:5432/smartdocs
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/storage
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-use-a-long-random-string}
+      OCR_PROVIDER: auto
+      DEMO_SEED: "false"
+    volumes:
+      - storagedata:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: python -m app.worker
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  storagedata:
