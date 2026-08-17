@@ -1,8 +1,8 @@
 # Smart Documents Hub
 
-**Version 1.0.0** — Convert, merge, read, classify, and (optionally) question inbound documents from one workspace.
+**Version 1.0.0** — Convert, merge, read, classify, and (optionally) question or practice inbound documents from one workspace.
 
-Smart Documents Hub is an operations workspace for the files a desk actually receives: phone photographs, scans, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, and PDF. Operators turn those files into PDFs or office/image exports, stitch ordered packets, run OCR with document-type classification, download a complete extraction JSON file, write a language-model brief, ask grounded questions about a single file, and review workspace statistics.
+Smart Documents Hub is an operations workspace for the files a desk actually receives: phone photographs, scans, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, and PDF. Operators turn those files into PDFs or office/image exports, stitch ordered packets, run OCR with document-type classification, download a complete extraction JSON file, write a language-model brief, ask grounded questions about a single file, generate practice questions to master its topics, and review workspace statistics.
 
 The same FastAPI service powers a **Next.js** console and an **Expo** iOS/Android app.
 
@@ -32,7 +32,7 @@ Inbound work still arrives as mixed attachments. Teams otherwise convert in one 
 - **Packets in the intended order.** Merge keeps the operator’s sequence; consecutive images become pages.
 - **OCR that classifies.** Twelve document types (passport, invoice, statement, receipt, card, mail, training, ID, contract, medical, printed data, other) with labeled fields.
 - **Nothing dropped on the floor.** Extraction schema `smartdocs.extraction.v2` keeps labeled `information` and leftover `unlabeled` plus full `recognized_text`.
-- **Questions without re-reading.** After readable text exists, an operator with a Groq key can write a brief and ask about parties, dates, and obligations.
+- **Questions without re-reading.** After readable text exists, an operator with a Groq key can write a brief, ask about parties, dates, and obligations, and generate practice questions to master the topics in the file.
 - **A ledger and a dashboard.** Jobs show status and duration; statistics show volume, confidence buckets, completeness, languages, file types, top fields, and fourteen-day activity.
 - **One API, two clients.** Web and mobile share REST, JWT, and job semantics.
 
@@ -48,6 +48,7 @@ Full product brief: [`docs/PRODUCT.md`](./docs/PRODUCT.md). Requirements: [`docs
 | Merge | Order two or more sources → one PDF | FEAT-MRG |
 | OCR & classify | Extract text, type, fields, JSON | FEAT-OCR, FEAT-CLS, FEAT-EXT |
 | Q&A | Save Groq key → brief → question a file | FEAT-LLM |
+| Practice | Generate questions from a file → answer → track topic mastery | FEAT-QUIZ |
 | Library | List, download, delete originals and outputs | FEAT-LIB |
 | Statistics | Quality and volume for this workspace only | FEAT-STA |
 | Mobile capture | Camera / library on iOS and Android | FEAT-MOB |
@@ -70,10 +71,10 @@ Catalog: [`docs/FEATURES.md`](./docs/FEATURES.md). Stories: [`docs/USER_STORIES.
 | Workers | **Redis queue + dedicated worker** | Conversion and OCR are CPU-heavy. Scale workers independently of the API. |
 | Data | **PostgreSQL** (SQLite locally) | Documents, jobs, extracted fields, and aggregations. |
 | Files | **Object storage interface** | Local disk now; swap the same `LocalStorage` methods for S3/MinIO. |
-| Web | **Next.js 15** (React 19, Tailwind) | App Router console for convert / merge / OCR / Q&A / stats / settings. |
+| Web | **Next.js 15** (React 19, Tailwind) | App Router console for convert / merge / OCR / Q&A / practice / stats / settings. |
 | Mobile | **Expo 52 (React Native)** | One TypeScript client for iOS and Android, camera capture included. |
 | OCR | **Tesseract in Docker, RapidOCR locally** | Tesseract when the binary is present; RapidOCR (ONNX) when it is not. |
-| LLM | **Groq** (per-operator encrypted key) | Optional briefs and grounded Q&A. Convert/OCR do not require it. |
+| LLM | **Groq** (per-operator encrypted key) | Optional briefs, grounded Q&A, and practice questions. Convert/OCR do not require it. |
 
 Pins and conventions: [`docs/TECH_GUIDELINES.md`](./docs/TECH_GUIDELINES.md). Runtime diagrams: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). HTTP contract: [`docs/API.md`](./docs/API.md).
 

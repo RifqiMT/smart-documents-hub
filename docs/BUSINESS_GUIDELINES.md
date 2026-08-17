@@ -23,7 +23,7 @@ The paying or deploying organization is typically a **shared-services, finance, 
 
 The product earns its place on the desk when it **reduces tool-switching** (convert + merge + read + ask) and **leaves an inspectable artifact** (PDF or extraction JSON). It does not earn its place by sounding intelligent.
 
-Support and marketing copy should name the jobs: convert, merge, OCR, classified JSON, optional grounded Q&A, statistics.
+Support and marketing copy should name the jobs: convert, merge, OCR, classified JSON, optional grounded Q&A, practice questions, statistics.
 
 ---
 

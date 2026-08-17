@@ -23,7 +23,7 @@ OPENAPI_TAGS = [
     {"name": "jobs", "description": "Convert, merge, and OCR jobs, including status polling."},
     {"name": "ocr", "description": "Classified extraction results and smartdocs.extraction.v2 JSON export."},
     {"name": "stats", "description": "Workspace-scoped volume, quality, mix, and fourteen-day activity."},
-    {"name": "llm", "description": "Optional Groq settings, file briefs, and grounded per-document Q&A."},
+    {"name": "llm", "description": "Optional Groq settings, file briefs, grounded Q&A, and practice questions."},
 ]
 
 
@@ -70,7 +70,7 @@ app = FastAPI(
     description=(
         "Operations workspace API: convert images and office files, merge ordered packets, "
         "run OCR with document classification, export smartdocs.extraction.v2 JSON, "
-        "optionally brief and question a file with a per-operator Groq key, and review "
+        "optionally brief, question, and generate practice questions for a file with a per-operator Groq key, and review "
         "workspace statistics. Product documentation: docs/ in the repository."
     ),
     openapi_tags=OPENAPI_TAGS,

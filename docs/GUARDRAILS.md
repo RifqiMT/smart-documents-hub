@@ -47,8 +47,8 @@ Each guardrail has an ID, a statement, a rationale, and what to do instead.
 | SG-02 | Do not add an in-app field correction editor in 1.0.x without traceability and audit. | NG-4. | Operators edit JSON outside the app. |
 | SG-03 | Do not replace heuristic classification with an undocumentable model drop-in. | G-4 is deterministic and testable. | If adding ML, version it, evaluate it, and keep heuristics as fallback. |
 | SG-04 | Do not silently drop unrecognized text. | P-AP / G-5. | Always keep `unlabeled` and `recognized_text`. |
-| SG-05 | Do not run Q&A against a file with **no readable text**. | FR-LLM-08 / 400 response. | Require OCR or native text first. |
-| SG-06 | Do not block convert/merge/OCR on missing Groq key. | FR-LLM-10. | Gate only brief and chat. |
+| SG-05 | Do not run Q&A or practice generation against a file with **no readable text**. | FR-LLM-08 / 400 response. | Require OCR or native text first. |
+| SG-06 | Do not block convert/merge/OCR on missing Groq key. | FR-LLM-10. | Gate only brief, chat, and practice. |
 | SG-07 | Do not invent a second extraction schema without bumping `smartdocs.extraction.v2`. | Integrators depend on the contract. | Add `v3` and document it. |
 | SG-08 | Completeness is **token coverage**, not gold-field recall. Do not relabel it “accuracy.” | VARIABLES.md §5.1. | Add a new metric if you mean field recall. |
 | SG-09 | Statistics remain **per operator**. No global admin totals in `/stats/overview`. | G-7. | New admin API if fleet view is required. |
@@ -137,7 +137,7 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | TG-46 | Validate Groq keys **live** before save. |
 | TG-47 | If the chosen model fails with a model/400 error, fall back to **`llama-3.1-8b-instant`**. Do not retry forever. |
 | TG-48 | System prompts must remain **grounded** (no “invent a plausible due date”). |
-| TG-49 | Do not send the entire library to Groq — **one document** per brief/thread. |
+| TG-49 | Do not send the entire library to Groq — **one document** per brief/thread/practice set. |
 | TG-50 | Groq is a **runtime dependency of Q&A only**. Outage must not take down convert/OCR. |
 
 ---

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Document, DocumentChatMessage, DocumentInsight, Job, OcrResult, User
+from ..models import Document, DocumentChatMessage, DocumentInsight, DocumentQuiz, Job, OcrResult, User
 from ..schemas import DocumentOut
 from ..security import get_current_user
 from ..services.formats import MIME_BY_EXT, SUPPORTED_EXTENSIONS, normalize_ext
@@ -109,6 +109,7 @@ def delete_document(
     db.query(OcrResult).filter(OcrResult.document_id == document_id).delete()
     db.query(DocumentInsight).filter(DocumentInsight.document_id == document_id).delete()
     db.query(DocumentChatMessage).filter(DocumentChatMessage.document_id == document_id).delete()
+    db.query(DocumentQuiz).filter(DocumentQuiz.document_id == document_id).delete()
     db.query(Job).filter(Job.output_document_id == document_id).update({"output_document_id": None})
     storage.delete(doc.storage_key)
     db.delete(doc)

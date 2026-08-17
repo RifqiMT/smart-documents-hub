@@ -39,8 +39,10 @@ flowchart LR
   OcrResult -->|extracted JSON| ExtractionV2[smartdocs.extraction.v2]
   Document -->|optional| DocumentInsight
   Document -->|thread| DocumentChatMessage
+  Document -->|optional| DocumentQuiz
   groq_api_key_encrypted -->|required for| DocumentInsight
   groq_api_key_encrypted -->|required for| DocumentChatMessage
+  groq_api_key_encrypted -->|required for| DocumentQuiz
   OcrResult -->|raw_text and fields| DocumentInsight
   Document -->|size_bytes, extension| StatsOverview
   Job -->|type, duration_ms| StatsOverview
@@ -416,7 +418,7 @@ Web display helpers:
 
 ---
 
-## 9. Language-model settings and Q&A
+## 9. Language-model settings, Q&A, and practice
 
 | Variable name | Friendly name | Definition | Formula | Location in the apps | Example |
 | --- | --- | --- | --- | --- | --- |
@@ -438,6 +440,23 @@ Web display helpers:
 | `MAX_CONTEXT_CHARS` | Context budget | Maximum characters sent to Groq from the file. | Assigned `24000`; clipped with a truncation notice. | `document_text.py`. | `24000` |
 | `temperature` | Sampling temperature | Groq decoding temperature. | Assigned `0.2`. | `chat_completion`. | `0.2` |
 | `FALLBACK_MODEL` | Fallback model | Model used if the chosen id is rejected. | Assigned `llama-3.1-8b-instant`. | `groq.py`. | `llama-3.1-8b-instant` |
+| `DocumentQuiz.topics` | Practice topics | Topic names covered by the current practice set. | Groq JSON `topics`, else unique question topics. | `document_quizzes.topics`; Practice UI chips. | `["Parties","Dates"]` |
+| `DocumentQuiz.questions` | Practice questions | Stored questions plus attempts. | Groq JSON, then operator attempts appended. | `document_quizzes.questions`. | See API.md |
+| `kind` (quiz) | Question kind | `multiple_choice` or `short_answer`. | Assigned from the model output. | Practice card. | `multiple_choice` |
+| `prompt` (quiz) | Question text | Practice question grounded in the file. | Groq JSON. | Practice card. | `Who is the buyer?` |
+| `choices` | Answer options | Four (or fewer) options for multiple choice. | Groq JSON. | Practice card buttons. | `["Acme Ltd", …]` |
+| `answer` (quiz) | Correct answer | Stored key; omitted from GET until `revealed`. | Groq JSON, normalized to choice text when MC. | After an attempt. | `Contoso plc` |
+| `explanation` | Answer explanation | Why the answer is correct, from the file. | Groq JSON. Null until revealed. | Practice feedback. | `The opening names Contoso as the buyer.` |
+| `revealed` | Answer visible | Whether the operator has attempted this question. | `times_attempted > 0`. | `QuizQuestionOut`. | `true` |
+| `times_attempted` | Attempts | How many times this question was answered. | Length of `attempts`. | Practice progress. | `2` |
+| `last_correct` | Latest result | Whether the latest attempt was correct. | Last `attempts[].correct`. | Practice feedback. | `true` |
+| `mastery.overall` | Set accuracy | Share of answered questions whose latest attempt is correct. | `correct_last / answered`, or 0. | Practice summary. | `0.75` |
+| `mastery.by_topic[].score` | Topic accuracy | Latest-attempt accuracy in that topic. | `correct / attempts` among questions in the topic. | Practice summary bars. | `0.8` |
+| `mastered` | Topic mastered | Topic has attempts and score ≥ 0.8. | `attempts > 0 and score >= 0.8`. | Practice summary. | `true` |
+| `weak_topics` | Topics to drill | Topics not yet mastered. | Unanswered or score < 0.8. | “Drill weak topics”. | `["Dates"]` |
+| `count` (quiz) | Question count | How many questions to generate. | User input; 4–16, default 8. | Practice chips; `QuizGenerateRequest.count`. | `8` |
+| `focus_topics` | Focus topics | Topics to emphasize on regenerate. | User input from `weak_topics`. | Drill weak topics. | `["Dates"]` |
+| `MASTERY_THRESHOLD` | Mastery bar | Score at which a topic is mastered. | Assigned `0.8`. | `quiz.py`. | `0.8` |
 
 ---
 

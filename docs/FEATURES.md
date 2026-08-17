@@ -91,6 +91,16 @@ Per-user Groq key (encrypted), model picker, file brief, grounded chat, 24k cont
 
 ---
 
+## FEAT-QUIZ — Practice questions
+
+Generate a grounded practice set from one imported file, answer questions, and track topic mastery.
+
+**Benefits:** Master the material in training packs, contracts, and other imported files without leaving the workspace.  
+**Logic:** Groq JSON questions (4–16); answers hidden until attempted; lenient short-answer grading; topic mastered at ≥ 0.8 on the latest try.  
+**UI:** `/app/practice`, `DocumentPractice` on document detail, mobile Q&A Practice mode.
+
+---
+
 ## FEAT-STA — Statistics
 
 Volume, quality, mix, 14-day activity, top fields, confidence buckets. Per operator.
@@ -124,10 +134,10 @@ Health, CORS, Compose (Postgres, Redis, API, worker, web), `.env` settings, Open
 
 ## FEAT-QA — Automated tests
 
-`test_classify.py`, `test_conversion.py`, `test_ocr_layout.py`, `test_llm.py`.
+`test_classify.py`, `test_conversion.py`, `test_ocr_layout.py`, `test_llm.py`, `test_quiz.py`.
 
 ---
 
 ## Capability vs persona (summary)
 
-See [PERSONAS.md](./PERSONAS.md) matrix. Convert/merge → P-OPS/P-FLD. OCR/JSON → P-AP/P-KYC. Stats → P-LEAD. Compose/API → P-IT. Q&A → P-KYC primary, others secondary.
+See [PERSONAS.md](./PERSONAS.md) matrix. Convert/merge → P-OPS/P-FLD. OCR/JSON → P-AP/P-KYC. Stats → P-LEAD. Compose/API → P-IT. Q&A → P-KYC primary, others secondary. Practice → training packs and any file an operator needs to retain.

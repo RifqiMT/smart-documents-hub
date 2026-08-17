@@ -34,8 +34,10 @@ export default function HomeScreen() {
         onPress={() => router.push("/(tabs)/ask")}
         style={{ marginTop: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "#D6CBB8", padding: 14 }}
       >
-        <Text style={{ fontFamily: "Georgia", fontSize: 18 }}>Ask about a file</Text>
-        <Text style={{ marginTop: 4, color: "#5C564E" }}>Write a brief, then question the contents of an imported document.</Text>
+        <Text style={{ fontFamily: "Georgia", fontSize: 18 }}>Ask or practice a file</Text>
+        <Text style={{ marginTop: 4, color: "#5C564E" }}>
+          Write a brief, ask about the contents, or generate questions to master the topics.
+        </Text>
       </Pressable>
       <Pressable
         onPress={() => router.push("/(tabs)/settings")}

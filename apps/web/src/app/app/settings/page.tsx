@@ -35,7 +35,7 @@ export default function SettingsPage() {
       setSettings(next);
       setModel(next.model);
       setApiKey("");
-      setMessage(apiKey.trim() ? "Key saved. You can now ask about files." : "Model updated.");
+      setMessage(apiKey.trim() ? "Key saved. You can now ask about files and generate practice questions." : "Model updated.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the key");
     } finally {
@@ -66,8 +66,8 @@ export default function SettingsPage() {
     <div>
       <h1 className="font-serif text-4xl">Settings</h1>
       <p className="mt-2 max-w-2xl text-ink/70">
-        Connect a language model so this workspace can write a brief of an imported file and answer
-        questions from its contents.
+        Connect a language model so this workspace can write a brief of an imported file, answer
+        questions from its contents, and generate practice questions to master its topics.
       </p>
 
       <form onSubmit={save} className="mt-8 max-w-xl border border-ink/10 bg-white">

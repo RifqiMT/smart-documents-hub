@@ -68,27 +68,36 @@ def chat_completion(
     messages: List[dict],
     model: str = DEFAULT_GROQ_MODEL,
     temperature: float = 0.2,
+    json_mode: bool = False,
 ) -> str:
     key = (api_key or "").strip()
     chosen = (model or DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
     try:
-        return _complete(key, messages, chosen, temperature)
+        return _complete(key, messages, chosen, temperature, json_mode)
     except GroqError as exc:
-        if chosen != FALLBACK_MODEL and ("model" in str(exc).lower() or exc.status_code == 400):
-            return _complete(key, messages, FALLBACK_MODEL, temperature)
+        detail = str(exc).lower()
+        if json_mode and ("json" in detail or "response_format" in detail):
+            return _complete(key, messages, chosen, temperature, False)
+        if chosen != FALLBACK_MODEL and ("model" in detail or exc.status_code == 400):
+            return _complete(key, messages, FALLBACK_MODEL, temperature, json_mode)
         raise
 
 
-def _complete(api_key: str, messages: List[dict], model: str, temperature: float) -> str:
+def _complete(
+    api_key: str, messages: List[dict], model: str, temperature: float, json_mode: bool = False
+) -> str:
+    body = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
     try:
         response = httpx.post(
             f"{GROQ_API}/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
-                "model": model,
-                "messages": messages,
-                "temperature": temperature,
-            },
+            json=body,
             timeout=90.0,
         )
     except httpx.HTTPError as exc:

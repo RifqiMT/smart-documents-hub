@@ -39,6 +39,47 @@ export type ChatMessage = {
   created_at: string;
 };
 
+export type QuizQuestion = {
+  id: string;
+  kind: "multiple_choice" | "short_answer" | string;
+  prompt: string;
+  choices: string[];
+  topic: string;
+  times_attempted: number;
+  times_correct: number;
+  last_correct: boolean | null;
+  last_answer: string | null;
+  revealed: boolean;
+  answer: string | null;
+  explanation: string | null;
+};
+
+export type QuizTopicMastery = {
+  topic: string;
+  score: number;
+  attempts: number;
+  correct: number;
+  total: number;
+  mastered: boolean;
+};
+
+export type DocumentQuiz = {
+  document_id: string;
+  model: string;
+  topics: string[];
+  questions: QuizQuestion[];
+  mastery: {
+    answered: number;
+    total: number;
+    correct_last: number;
+    overall: number;
+    by_topic: QuizTopicMastery[];
+    weak_topics: string[];
+    complete: boolean;
+  };
+  updated_at?: string | null;
+};
+
 export type Document = {
   id: string;
   filename: string;
@@ -193,6 +234,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ question }),
     }),
+  documentQuiz: (id: string) => request<DocumentQuiz>(`/documents/${id}/quiz`),
+  createDocumentQuiz: (id: string, body?: { count?: number; focus_topics?: string[] }) =>
+    request<DocumentQuiz>(`/documents/${id}/quiz`, {
+      method: "POST",
+      body: JSON.stringify(body || { count: 8 }),
+    }),
+  answerDocumentQuiz: (id: string, question_id: string, answer: string) =>
+    request<DocumentQuiz>(`/documents/${id}/quiz/answers`, {
+      method: "POST",
+      body: JSON.stringify({ question_id, answer }),
+    }),
+  resetDocumentQuiz: (id: string) =>
+    request<DocumentQuiz>(`/documents/${id}/quiz/reset`, { method: "POST" }),
 };
 
 export async function downloadExtractedJson(documentId: string, filename: string) {

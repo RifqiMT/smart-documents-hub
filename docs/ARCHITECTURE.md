@@ -85,7 +85,7 @@ flowchart TD
   Classify --> Row[OcrResult + extracted JSON]
   Row --> JSON[GET /ocr/id/json]
   Row --> Context[document_plain_text]
-  Context --> Groq[Brief / chat if key saved]
+  Context --> Groq[Brief / chat / practice if key saved]
 ```
 
 ---
@@ -117,6 +117,7 @@ apps/api/app/
     groq.py            Groq HTTP
     secrets.py         Fernet wrap
     document_text.py   LLM context
+    quiz.py            Practice parse, grade, mastery
 ```
 
 Tests live in `apps/api/tests/`.
@@ -190,7 +191,7 @@ Expo Router: `app/index.tsx` gate, `app/login.tsx`, `app/(tabs)/*`. Token via `e
 
 | Service | When | Failure mode |
 | --- | --- | --- |
-| Groq | Brief and Q&A | HTTP error surfaced as `detail`; convert/OCR unaffected |
+| Groq | Brief, Q&A, and practice | HTTP error surfaced as `detail`; convert/OCR unaffected |
 | LibreOffice | High-fidelity office convert in Docker | Python fallbacks for a subset of types |
 | Tesseract | OCR when binary present | RapidOCR ONNX |
 | Redis | Horizontal job offload | In-process processing |

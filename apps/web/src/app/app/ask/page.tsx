@@ -29,7 +29,12 @@ export default function AskPage() {
       <h1 className="mt-2 font-serif text-4xl">Ask about a file</h1>
       <p className="mt-2 max-w-2xl text-ink/70">
         Choose an imported document, write a brief of what it contains, then ask about the people,
-        dates, amounts, and obligations in it. Answers stay inside this file.
+        dates, amounts, and obligations in it. Answers stay inside this file. To drill the material
+        instead, open{" "}
+        <Link href="/app/practice" className="underline">
+          Practice
+        </Link>
+        .
       </p>
       {error ? <p className="mt-4 text-sm text-stamp">{error}</p> : null}
       {docs.length === 0 ? (

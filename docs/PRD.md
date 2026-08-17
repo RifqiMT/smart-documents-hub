@@ -23,10 +23,10 @@ Operations desks receive mixed inbound files (photos, Office, PDF) and need to:
 1. Produce a PDF or an office/image export without a desktop conversion toolchain.
 2. Assemble ordered packets from heterogeneous sources.
 3. Read text from scans and photos, classify the document, and capture labeled facts.
-4. Ask factual questions about a file after it is imported.
+4. Ask factual questions about a file after it is imported, and generate practice questions to master its topics.
 5. Observe processing volume and quality without exporting a spreadsheet.
 
-Generic converters do not classify, do not emit a complete extraction JSON, do not keep a job ledger, and do not offer grounded file Q&A in the same workspace.
+Generic converters do not classify, do not emit a complete extraction JSON, do not keep a job ledger, and do not offer grounded file Q&A or practice in the same workspace.
 
 ---
 
@@ -41,7 +41,7 @@ Generic converters do not classify, do not emit a complete extraction JSON, do n
 | G-3 | OCR that prefers native PDF text and otherwise rasters pages | Searchable PDFs skip raster when text is usable |
 | G-4 | Deterministic classification into twelve categories with extracted fields | Invoice, passport, and similar fixtures classify correctly in tests |
 | G-5 | Complete extraction JSON (`smartdocs.extraction.v2`) | JSON includes `information`, leftover `unlabeled`, and `recognized_text` |
-| G-6 | Opt-in language-model brief and Q&A, grounded in the file | No Groq key → convert/OCR still work; with key → brief/Q&A require readable text |
+| G-6 | Opt-in language-model brief, Q&A, and practice questions, grounded in the file | No Groq key → convert/OCR still work; with key → brief/Q&A/quiz require readable text |
 | G-7 | Operator statistics for the authenticated workspace only | `/stats/overview` never includes another user’s rows |
 | G-8 | Safe-enough local demo, explicit production hardening | Demo user only if `DEMO_SEED=true`; `SECRET_KEY` documented as mandatory |
 
@@ -84,12 +84,12 @@ Contexts: office browser (desktop/tablet), iOS/Android with camera, local develo
 - Convert job with selectable export target.
 - Merge job with operator-defined order.
 - OCR job with classification, field extraction, completeness, JSON export.
-- Document library: list, get, download, delete (cascade OCR, insight, chat).
+- Document library: list, get, download, delete (cascade OCR, insight, chat, quiz).
 - Groq settings: save (validated), clear, model choice.
-- Document brief create/get; document chat list/ask.
+- Document brief create/get; document chat list/ask; practice quiz generate/answer/reset.
 - Health endpoint; stats overview.
 - Web console matching the journeys above.
-- Mobile tabs for Home, Convert, Merge, OCR, Q&A, Stats, Settings.
+- Mobile tabs: Home, Convert, Merge, OCR, Q&A (Ask / Practice), Stats, Settings.
 - SQLite and PostgreSQL; optional Redis worker; local object storage.
 - Demo seed user.
 
@@ -124,7 +124,7 @@ Requirements use MoSCoW. **M** = must (shipped), **S** = should (shipped if note
 | FR-DOC-03 | Reject files larger than `MAX_UPLOAD_MB` | M | HTTP 413 |
 | FR-DOC-04 | List documents for the current operator only, newest first | M | Another user’s files never appear |
 | FR-DOC-05 | Download streams the stored bytes with original filename | M | 404 if the blob is missing |
-| FR-DOC-06 | Delete removes the blob, OCR row, insight, chat, and nulls job output pointers | M | HTTP 204; subsequent GET is 404 |
+| FR-DOC-06 | Delete removes the blob, OCR row, insight, chat, quiz, and nulls job output pointers | M | HTTP 204; subsequent GET is 404 |
 | FR-DOC-07 | `has_ocr` is true when an `OcrResult` exists for the document | M | Library and detail reflect OCR state |
 
 Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .jfif .pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .rtf .txt .csv`.
@@ -181,6 +181,10 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-LLM-08 | Context clipped to 24,000 characters | M | `document_plain_text` |
 | FR-LLM-09 | If the chosen model fails, fall back to `llama-3.1-8b-instant` | S | `groq.py` |
 | FR-LLM-10 | Convert/OCR work without a Groq key | M | Settings empty does not block jobs |
+| FR-LLM-11 | Operators can generate 4–16 practice questions from one imported file | M | `POST /documents/{id}/quiz`; requires key and readable text |
+| FR-LLM-12 | Correct answers and explanations are omitted until the question is attempted | M | `QuizQuestionOut.answer` is null when `revealed` is false |
+| FR-LLM-13 | Submitting an answer grades it and persists the attempt without calling Groq | M | Multiple-choice exact/letter match; short answers lenient |
+| FR-LLM-14 | Topic mastery is latest-attempt accuracy; ≥ 0.8 with at least one attempt is mastered | M | `mastery.by_topic`; reset clears attempts; regenerate replaces the set |
 
 ### 6.7 Statistics
 
@@ -198,8 +202,8 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 
 | ID | Requirement | Priority | Acceptance |
 | --- | --- | --- | --- |
-| FR-WEB-01 | Landing explains convert, merge, OCR, Q&A, statistics | M | `/` |
-| FR-WEB-02 | Authenticated chrome: Overview, Convert, Merge, OCR, Q&A, Library, Statistics, Settings | M | `/app/*` |
+| FR-WEB-01 | Landing explains convert, merge, OCR, Q&A, practice, statistics | M | `/` |
+| FR-WEB-02 | Authenticated chrome: Overview, Convert, Merge, OCR, Q&A, Practice, Library, Statistics, Settings | M | `/app/*` |
 | FR-WEB-03 | Convert UI lists all export targets | M | Buttons for pdf through jpeg |
 | FR-WEB-04 | Merge UI supports reorder | M | Move up/down |
 | FR-WEB-05 | OCR UI copy and download JSON | M | Clipboard + attachment download |

@@ -76,7 +76,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 
 ### 3.5 Tests
 
-Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, or LLM routing. Prefer fast unit tests without Tesseract when possible.
+Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, LLM routing, or practice grading. Prefer fast unit tests without Tesseract when possible.
 
 ---
 

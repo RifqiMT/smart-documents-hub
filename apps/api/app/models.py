@@ -71,7 +71,7 @@ class DocumentCategory(str, enum.Enum):
 
 
 class User(Base):
-    """Workspace operator. Owns documents, jobs, OCR rows, briefs, and chat. Optional encrypted Groq key."""
+    """Workspace operator. Owns documents, jobs, OCR rows, briefs, chat, and practice quizzes. Optional encrypted Groq key."""
 
     __tablename__ = "users"
 
@@ -189,4 +189,19 @@ class DocumentChatMessage(Base):
     document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DocumentQuiz(Base):
+    """Generated practice set for one document. Questions and attempts live in JSON."""
+
+    __tablename__ = "document_quizzes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), unique=True, index=True)
+    model: Mapped[str] = mapped_column(String(120), default="")
+    topics: Mapped[list] = mapped_column(JSON, default=list)
+    questions: Mapped[list] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

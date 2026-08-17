@@ -34,7 +34,7 @@ export default function SettingsScreen() {
       setSettings(next);
       setModel(next.model);
       setApiKey("");
-      setMessage(apiKey.trim() ? "Key saved. You can now ask about files." : "Model updated.");
+      setMessage(apiKey.trim() ? "Key saved. You can now ask about files and generate practice questions." : "Model updated.");
     } catch (err) {
       Alert.alert("Save failed", err instanceof Error ? err.message : "Could not save the key");
     } finally {
@@ -60,7 +60,7 @@ export default function SettingsScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: "#EFE7D9" }} contentContainerStyle={{ padding: 20 }}>
       <Text style={{ fontSize: 28, fontFamily: "Georgia" }}>Settings</Text>
       <Text style={{ marginTop: 8, color: "#5C564E", lineHeight: 22 }}>
-        Connect a language model so this workspace can write a brief of an imported file and answer questions from its contents.
+        Connect a language model so this workspace can write a brief of an imported file, answer questions from its contents, and generate practice questions.
       </Text>
 
       <View style={{ marginTop: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "#D6CBB8" }}>

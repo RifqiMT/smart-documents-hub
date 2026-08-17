@@ -39,7 +39,7 @@ Use the root [README](../README.md) for installation and day-to-day engineering.
 
 ## Product in one paragraph
 
-Smart Documents Hub is a workspace for turning inbound files into usable packets and structured facts. Operators upload images and office documents, convert or merge them into PDF (or export PDF into office and image formats), run OCR with document-type classification, download a complete extraction JSON file, optionally write a language-model brief, and ask questions about a file. The same FastAPI service powers a Next.js console and an Expo iOS/Android app. Workspace statistics show volume, category mix, OCR confidence, completeness, languages, file types, and fourteen-day activity.
+Smart Documents Hub is a workspace for turning inbound files into usable packets and structured facts. Operators upload images and office documents, convert or merge them into PDF (or export PDF into office and image formats), run OCR with document-type classification, download a complete extraction JSON file, optionally write a language-model brief, ask questions about a file, and generate practice questions to master its topics. The same FastAPI service powers a Next.js console and an Expo iOS/Android app. Workspace statistics show volume, category mix, OCR confidence, completeness, languages, file types, and fourteen-day activity.
 
 ---
 
@@ -54,6 +54,7 @@ Smart Documents Hub is a workspace for turning inbound files into usable packets
 | Merge | Web `/app/merge`; mobile Merge | Order sources → merge to PDF |
 | OCR | Web `/app/ocr`; mobile OCR | Extract, classify, copy/download JSON |
 | Q&A | Web `/app/ask`; mobile Q&A; document detail | Brief a file and ask about it |
+| Practice | Web `/app/practice`; mobile Q&A Practice mode; document detail | Generate questions from a file and master its topics |
 | Library | Web `/app/documents` and `/app/documents/[id]` | Browse, download, delete, inspect OCR, ask |
 | Statistics | Web `/app/stats`; mobile Stats | Operational dashboards |
 | Settings | Web `/app/settings`; mobile Settings | Groq API key and model |

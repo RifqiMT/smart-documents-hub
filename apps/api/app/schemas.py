@@ -249,3 +249,71 @@ class AskResponse(BaseModel):
     answer: str = Field(description="Latest assistant reply. Uses only the document; otherwise states that the file does not say.")
     model: str = Field(description="Model id used for this completion.")
     messages: List[ChatMessageOut] = Field(description="Thread after this turn, oldest first, up to 50 messages.")
+
+
+class QuizGenerateRequest(BaseModel):
+    """Generate or replace a practice set from one imported file."""
+
+    count: int = Field(default=8, ge=4, le=16, description="Number of questions to generate, 4 to 16. Default 8.")
+    focus_topics: Optional[List[str]] = Field(
+        default=None,
+        description="Optional topic names to emphasize, typically weak topics from a prior set.",
+    )
+
+
+class QuizAnswerRequest(BaseModel):
+    """One practice answer for a generated question."""
+
+    question_id: str = Field(min_length=1, description="Question UUID from the current practice set.")
+    answer: str = Field(min_length=1, max_length=2000, description="Chosen option text or short written answer.")
+
+
+class QuizQuestionOut(BaseModel):
+    """One practice question. Correct answer and explanation are null until the operator has answered it."""
+
+    id: str = Field(description="Question UUID.")
+    kind: str = Field(description="multiple_choice or short_answer.")
+    prompt: str = Field(description="Question text grounded in the file.")
+    choices: List[str] = Field(default_factory=list, description="Answer options when kind is multiple_choice.")
+    topic: str = Field(description="Topic this question tests.")
+    times_attempted: int = Field(description="How many times this question has been answered.")
+    times_correct: int = Field(description="How many of those attempts were correct.")
+    last_correct: Optional[bool] = Field(default=None, description="Whether the latest attempt was correct.")
+    last_answer: Optional[str] = Field(default=None, description="Text of the latest attempt.")
+    revealed: bool = Field(description="True after at least one attempt; then answer and explanation are included.")
+    answer: Optional[str] = Field(default=None, description="Correct answer. Null until revealed.")
+    explanation: Optional[str] = Field(default=None, description="Why the answer is correct, from the file. Null until revealed.")
+
+
+class QuizTopicMasteryOut(BaseModel):
+    """Mastery for one topic in the current practice set."""
+
+    topic: str = Field(description="Topic name.")
+    score: float = Field(description="Share of questions in this topic whose latest attempt is correct, 0 to 1.")
+    attempts: int = Field(description="Questions in this topic that have been answered at least once.")
+    correct: int = Field(description="Questions in this topic whose latest attempt is correct.")
+    total: int = Field(description="Questions in this topic.")
+    mastered: bool = Field(description="True when attempts > 0 and score >= 0.8.")
+
+
+class QuizMasteryOut(BaseModel):
+    """Progress across the current practice set."""
+
+    answered: int = Field(description="Questions with at least one attempt.")
+    total: int = Field(description="Questions in the set.")
+    correct_last: int = Field(description="Questions whose latest attempt is correct.")
+    overall: float = Field(description="correct_last / answered, or 0 if none answered.")
+    by_topic: List[QuizTopicMasteryOut] = Field(description="Per-topic scores.")
+    weak_topics: List[str] = Field(description="Topics not yet mastered (unanswered or score < 0.8).")
+    complete: bool = Field(description="True when every question has been answered at least once.")
+
+
+class DocumentQuizOut(BaseModel):
+    """Practice set for one document, with answers hidden until attempted."""
+
+    document_id: str = Field(description="Document UUID.")
+    model: str = Field(description="Groq model that wrote the questions.")
+    topics: List[str] = Field(description="Topics covered by this set.")
+    questions: List[QuizQuestionOut] = Field(description="Practice questions in display order.")
+    mastery: QuizMasteryOut = Field(description="Current mastery from stored attempts.")
+    updated_at: Optional[datetime] = Field(default=None, description="Last generate, answer, or reset.")

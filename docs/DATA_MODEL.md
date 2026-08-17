@@ -16,9 +16,11 @@ erDiagram
   users ||--o{ ocr_results : owns
   users ||--o{ document_insights : owns
   users ||--o{ document_chat_messages : owns
+  users ||--o{ document_quizzes : owns
   documents ||--o| ocr_results : "has OCR"
   documents ||--o| document_insights : "has brief"
   documents ||--o{ document_chat_messages : "has thread"
+  documents ||--o| document_quizzes : "has practice set"
   jobs }o--o| documents : "output_document_id"
   jobs }o--o| ocr_results : "ocr_result_id"
 
@@ -101,9 +103,20 @@ erDiagram
     text content
     datetime created_at
   }
+
+  document_quizzes {
+    string id PK
+    string user_id FK
+    string document_id UK
+    string model
+    json topics
+    json questions
+    datetime updated_at
+    datetime created_at
+  }
 ```
 
-Foreign keys on `user_id` and `document_id` are declared for documents, OCR, insights, and chat. `jobs.output_document_id` and `jobs.ocr_result_id` are **logical** references stored as strings (not always declared as SQL FK) so delete can null the pointer.
+Foreign keys on `user_id` and `document_id` are declared for documents, OCR, insights, chat, and quizzes. `jobs.output_document_id` and `jobs.ocr_result_id` are **logical** references stored as strings (not always declared as SQL FK) so delete can null the pointer.
 
 ---
 
@@ -155,6 +168,10 @@ At most one brief per document per user (`document_id` unique).
 
 Append-only thread. `role` is `user` or `assistant`.
 
+### document_quizzes
+
+At most one practice set per document (`document_id` unique). Regenerating replaces `topics` and `questions`. Each question is a JSON object with `id`, `kind` (`multiple_choice` or `short_answer`), `prompt`, `choices`, `answer`, `explanation`, `topic`, and `attempts[]` (`given`, `correct`, `created_at`).
+
 ---
 
 ## 4. Object-key layout
@@ -179,6 +196,7 @@ Not relational, but part of the data model:
 - `ocr_results.user_id`, `ocr_results.document_id` unique, `ocr_results.category`
 - `document_insights.user_id`, unique `document_id`
 - `document_chat_messages.user_id`, `document_id`
+- `document_quizzes.user_id`, unique `document_id`
 
 ---
 
@@ -194,6 +212,9 @@ Not relational, but part of the data model:
 | Save Groq key | `users.groq_api_key_encrypted` |
 | Brief | `document_insights` upsert |
 | Ask | two `document_chat_messages` |
-| Delete document | blob, OCR, insight, chat, job output pointer |
+| Generate quiz | `document_quizzes` upsert |
+| Answer quiz | append attempt on `document_quizzes.questions` JSON |
+| Reset quiz | clear attempts on the same questions |
+| Delete document | blob, OCR, insight, chat, quiz, job output pointer |
 
 There are no soft deletes in 1.0.0.

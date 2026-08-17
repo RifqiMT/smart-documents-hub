@@ -205,7 +205,7 @@ Disabled: `disabled:opacity-50`. Minimum copy: verb + object (“Extract & categ
 **Web sidebar**
 
 - Dark rail, product eyebrow, “Workspace” serif title.
-- Items: Overview, Convert, Merge, OCR, Q&A, Library, Statistics, Settings.
+- Items: Overview, Convert, Merge, OCR, Q&A, Practice, Library, Statistics, Settings.
 - Active: paper background, ink text. Match is exact path or prefix except Overview (`/app`).
 - Horizontal scroll on small screens (`overflow-x-auto`).
 
@@ -247,18 +247,26 @@ Shared web component `Uploader.tsx` / `DocumentList`.
 - Thread scrolls; operator messages vs assistant `FormattedText`.
 - Busy states: “Writing a brief…” / pending question text — not skeleton theater.
 
-### 5.8 Statistics
+### 5.8 Practice (`DocumentPractice`)
+
+- Same Groq gate as Q&A when the page is standalone; on document detail the Q&A gate is enough.
+- Count chips 6 / 8 / 12; generate replaces the set.
+- One question at a time. Multiple-choice submits on tap. Short answer uses Check answer.
+- Feedback (Correct / Not yet + explanation) stays until Continue, including the last question.
+- Topic bars use forest when mastered, ink otherwise. No confetti.
+
+### 5.9 Statistics
 
 - KPI cards identical in structure to Overview (`label` uppercase, serif numeral).
 - Line chart 14-day activity; bar charts for category, file type, language.
 - Tooltip/legend allowed (Recharts default); grid `#E5D9C6`.
 
-### 5.9 Landing
+### 5.10 Landing
 
 - Header: product name eyebrow, Sign in, filled ink “Open workspace”.
 - Hero: stamp kicker “Document intelligence”, serif headline, body ink/75, stamp CTA + outline secondary.
 - Aside: white card “Accepted sources”.
-- Capability strip: numbered kickers 01–05, serif titles, top hairline `border-t border-ink`.
+- Capability strip: numbered kickers 01–06, serif titles, top hairline `border-t border-ink`.
 
 ---
 

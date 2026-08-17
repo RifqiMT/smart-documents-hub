@@ -29,9 +29,9 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 
 | Persona | Goals served | Primary stories |
 | --- | --- | --- |
-| P-OPS Amina | G-1, G-2 | US-AUTH-01, US-CVT-01, US-CVT-02, US-CVT-03, US-MRG-01, US-LIB-01, US-OVR-01, US-LLM-02 |
-| P-AP Luis | G-3, G-4, G-5 | US-OCR-01, US-OCR-02, US-OCR-03, US-STA-01, US-LLM-03 |
-| P-KYC Priya | G-5, G-6 | US-OCR-01, US-OCR-02, US-OCR-03, US-LLM-01, US-LLM-02, US-LLM-03, US-LIB-02 |
+| P-OPS Amina | G-1, G-2 | US-AUTH-01, US-CVT-01, US-CVT-02, US-CVT-03, US-MRG-01, US-LIB-01, US-OVR-01, US-LLM-02, US-LLM-04 |
+| P-AP Luis | G-3, G-4, G-5 | US-OCR-01, US-OCR-02, US-OCR-03, US-STA-01, US-LLM-03, US-LLM-04 |
+| P-KYC Priya | G-5, G-6 | US-OCR-01, US-OCR-02, US-OCR-03, US-LLM-01, US-LLM-02, US-LLM-03, US-LLM-04, US-LIB-02 |
 | P-FLD Noah | G-1, G-2 | US-MOB-01, US-CVT-01, US-MRG-01, US-OCR-01 |
 | P-LEAD Helen | G-7 | US-STA-01, US-OVR-01 |
 | P-IT Jordan | G-1, G-8 | US-OPS-01, US-OPS-02, US-AUTH-04, US-LLM-01 |
@@ -111,6 +111,10 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | FR-LLM-08 | US-LLM-02 | FEAT-LLM | 24k clip | `document_text.py` | TC-LLM-08 | Covered |
 | FR-LLM-09 | US-LLM-03 | FEAT-LLM | Fallback model | `groq.py` | TC-LLM-09 | Covered |
 | FR-LLM-10 | US-LLM-01 | FEAT-CVT, FEAT-OCR | Jobs without key | Jobs routers independent of Groq | TC-LLM-10 | Covered |
+| FR-LLM-11 | US-LLM-04 | FEAT-QUIZ | `POST /documents/{id}/quiz` | `routers/llm.py` `create_quiz`, `services/quiz.py` | `test_llm.py`, `test_quiz.py` | Covered |
+| FR-LLM-12 | US-LLM-04 | FEAT-QUIZ | Hidden until revealed | `public_question` | `test_quiz.py`, `test_llm.py` | Covered |
+| FR-LLM-13 | US-LLM-04 | FEAT-QUIZ | `POST /documents/{id}/quiz/answers` | `grade_answer` | `test_quiz.py` | Covered |
+| FR-LLM-14 | US-LLM-04 | FEAT-QUIZ | Mastery ≥ 0.8; reset | `compute_mastery`, `reset_quiz` | `test_quiz.py` | Covered |
 
 ### 3.6 Statistics, clients, operability
 
@@ -162,7 +166,8 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | FEAT-OCR | OCR engines and native PDF text | FR-OCR-01, 02, 07 |
 | FEAT-CLS | Heuristic classification | FR-OCR-03 |
 | FEAT-EXT | Extraction JSON v2 | FR-OCR-04–06, 08 |
-| FEAT-LLM | Groq settings, brief, Q&A | FR-LLM-* |
+| FEAT-LLM | Groq settings, brief, Q&A | FR-LLM-01–10 |
+| FEAT-QUIZ | Practice questions and topic mastery | FR-LLM-11–14 |
 | FEAT-STA | Workspace statistics | FR-STA-* |
 | FEAT-WEB | Next.js console | FR-WEB-* |
 | FEAT-MOB | Expo client | FR-MOB-* |
@@ -187,7 +192,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | TC-MRG-01 | Manual | Order preserved | Merge UI + PDF |
 | TC-OCR-01–08 | Auto + manual | Native text, providers, replace, GET refresh | `ocr.py`, `test_ocr_layout.py` |
 | Classify suite | Auto | Invoice, card vs job post, categories | `test_classify.py` |
-| LLM suite | Auto | Key validate/save/clear, brief, chat, no-text 400 | `test_llm.py` |
+| LLM suite | Auto | Key validate/save/clear, brief, chat, quiz generate/answer/reset, no-text 400 | `test_llm.py`, `test_quiz.py` |
 | TC-STA-01 | Manual / API | Overview formulas | Stats page vs API |
 | TC-WEB-01–07 | Manual | IA, chips, reorder, JSON, charts, auth gate | Web |
 | TC-MOB-01 | Manual | LAN URL, camera, tabs | Expo |

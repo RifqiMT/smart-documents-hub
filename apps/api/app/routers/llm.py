@@ -1,22 +1,29 @@
-"""Optional Groq settings, file briefs, and grounded per-document Q&A. Convert/OCR do not require a key."""
+"""Optional Groq settings, file briefs, grounded per-document Q&A, and practice questions."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Document, DocumentChatMessage, DocumentInsight, OcrResult, User
+from ..models import Document, DocumentChatMessage, DocumentInsight, DocumentQuiz, OcrResult, User
 from ..schemas import (
     AskRequest,
     AskResponse,
     ChatMessageOut,
+    DocumentQuizOut,
     DocumentSummaryOut,
     GroqSettingsIn,
     GroqSettingsOut,
+    QuizAnswerRequest,
+    QuizGenerateRequest,
+    QuizMasteryOut,
+    QuizQuestionOut,
+    QuizTopicMasteryOut,
 )
 from ..security import get_current_user
 from ..services.document_text import document_plain_text
@@ -27,6 +34,15 @@ from ..services.groq import (
     GroqError,
     chat_completion,
     validate_api_key,
+)
+from ..services.quiz import (
+    DEFAULT_QUESTION_COUNT,
+    QuizParseError,
+    apply_answer,
+    compute_mastery,
+    parse_quiz_completion,
+    public_question,
+    reset_attempts,
 )
 from ..services.secrets import decrypt_secret, encrypt_secret, key_hint
 
@@ -240,11 +256,176 @@ def ask_document(
     return AskResponse(answer=answer, model=model, messages=rows)
 
 
+@router.get("/documents/{document_id}/quiz", response_model=DocumentQuizOut)
+def get_quiz(
+    document_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    doc = _owned_document(db, user.id, document_id)
+    row = _quiz_row(db, user.id, doc.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No practice questions yet")
+    return _quiz_out(doc.id, row)
+
+
+@router.post("/documents/{document_id}/quiz", response_model=DocumentQuizOut)
+def create_quiz(
+    document_id: str,
+    payload: QuizGenerateRequest = Body(default=QuizGenerateRequest()),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Write or replace a practice set from the file. Requires a Groq key and readable text."""
+    doc = _owned_document(db, user.id, document_id)
+    api_key, model = _require_key(user)
+    text = _document_context(db, doc)
+    request = payload
+    count = request.count or DEFAULT_QUESTION_COUNT
+    focus = [item.strip() for item in (request.focus_topics or []) if item and item.strip()]
+    focus_line = ""
+    if focus:
+        focus_line = (
+            "Emphasize these topics the operator still needs to master: "
+            + ", ".join(focus[:8])
+            + ".\n"
+        )
+    try:
+        raw = chat_completion(
+            api_key,
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "You write practice questions so an operator can master the topics in one imported file. "
+                        "Return JSON only with this shape: "
+                        '{"topics":["short topic"],"questions":[{"kind":"multiple_choice","prompt":"...","choices":["...","...","...","..."],"answer":"exact choice text","explanation":"why, from the file","topic":"one of the topics"}]} '
+                        "You may also include short_answer questions (no choices; answer is a short phrase). "
+                        "Use only facts the file supports. Do not invent people, dates, amounts, or rules. "
+                        "Cover distinct topics. Wrong choices must be plausible but clearly wrong from the file. "
+                        "Explanations must cite the file in one or two sentences. "
+                        "Do not mention that you are a model."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Create {count} practice questions from this file named {doc.original_filename}. "
+                        f"Use at least {max(3, count - 2)} multiple_choice questions with exactly four choices. "
+                        f"{focus_line}"
+                        f"Document text:\n\n{text}"
+                    ),
+                },
+            ],
+            model=model,
+            temperature=0.35,
+            json_mode=True,
+        )
+        topics, questions = parse_quiz_completion(raw, count=count)
+    except QuizParseError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except GroqError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    row = _quiz_row(db, user.id, doc.id)
+    if row is None:
+        row = DocumentQuiz(
+            user_id=user.id,
+            document_id=doc.id,
+            model=model,
+            topics=topics,
+            questions=questions,
+        )
+        db.add(row)
+    else:
+        row.model = model
+        row.topics = topics
+        row.questions = questions
+        flag_modified(row, "questions")
+        flag_modified(row, "topics")
+        row.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(row)
+    return _quiz_out(doc.id, row)
+
+
+@router.post("/documents/{document_id}/quiz/answers", response_model=DocumentQuizOut)
+def answer_quiz(
+    document_id: str,
+    payload: QuizAnswerRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Grade one practice answer against the stored key. Does not call Groq."""
+    doc = _owned_document(db, user.id, document_id)
+    row = _quiz_row(db, user.id, doc.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No practice questions yet")
+    try:
+        questions, _ = apply_answer(list(row.questions or []), payload.question_id, payload.answer)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Question not found")
+    row.questions = questions
+    flag_modified(row, "questions")
+    row.updated_at = datetime.now(timezone.utc)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _quiz_out(doc.id, row)
+
+
+@router.post("/documents/{document_id}/quiz/reset", response_model=DocumentQuizOut)
+def reset_quiz(
+    document_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Clear attempts so the operator can practice the same questions again."""
+    doc = _owned_document(db, user.id, document_id)
+    row = _quiz_row(db, user.id, doc.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No practice questions yet")
+    row.questions = reset_attempts(list(row.questions or []))
+    flag_modified(row, "questions")
+    row.updated_at = datetime.now(timezone.utc)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _quiz_out(doc.id, row)
+
+
+def _quiz_row(db: Session, user_id: str, document_id: str) -> Optional[DocumentQuiz]:
+    return (
+        db.query(DocumentQuiz)
+        .filter(DocumentQuiz.document_id == document_id, DocumentQuiz.user_id == user_id)
+        .one_or_none()
+    )
+
+
+def _quiz_out(document_id: str, row: DocumentQuiz) -> DocumentQuizOut:
+    questions = list(row.questions or [])
+    topics = list(row.topics or [])
+    mastery = compute_mastery(questions, topics)
+    return DocumentQuizOut(
+        document_id=document_id,
+        model=row.model,
+        topics=topics,
+        questions=[QuizQuestionOut.model_validate(public_question(item)) for item in questions],
+        mastery=QuizMasteryOut(
+            answered=mastery["answered"],
+            total=mastery["total"],
+            correct_last=mastery["correct_last"],
+            overall=mastery["overall"],
+            by_topic=[QuizTopicMasteryOut.model_validate(item) for item in mastery["by_topic"]],
+            weak_topics=mastery["weak_topics"],
+            complete=mastery["complete"],
+        ),
+        updated_at=row.updated_at,
+    )
+
+
 def _require_key(user: User) -> Tuple[str, str]:
     if not user.groq_api_key_encrypted:
         raise HTTPException(
             status_code=400,
-            detail="Add a language-model key in Settings before writing a brief or asking about a file.",
+            detail="Add a language-model key in Settings before writing a brief, asking about a file, or generating practice questions.",
         )
     try:
         return decrypt_secret(user.groq_api_key_encrypted), user.groq_model or DEFAULT_GROQ_MODEL

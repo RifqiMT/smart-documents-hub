@@ -8,6 +8,15 @@ Product documentation for the current version lives in [`docs/`](./docs/README.m
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Practice questions generated from an imported file (Groq JSON, 4–16 questions). Operators answer multiple-choice and short questions, see a file-grounded explanation after each attempt, and track topic mastery (80% on the latest try). Web: `/app/practice` and document detail. Mobile: Practice mode on the Q&A tab.
+- API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted. Delete document cascades the quiz row.
+
+---
+
 ## [1.0.0] — 2026-08-16
 
 Initial product baseline. This version is the first documented release of the workspace: FastAPI core, Next.js console, and Expo iOS/Android client.

@@ -32,6 +32,7 @@ flowchart TB
     US-LLM-01
     US-LLM-02
     US-LLM-03
+    US-LLM-04
   end
   subgraph Run
     US-LIB-01
@@ -291,6 +292,26 @@ flowchart TB
 
 ---
 
+### US-LLM-04 — Practice questions from an imported file
+
+**Persona:** P-OPS, P-KYC, P-AP, P-FLD  
+
+**Story:** As an operator, I want the workspace to generate questions from an imported file, so that I can master the topics in that material without re-reading every page.
+
+**Acceptance:**
+
+- Requires a saved Groq key and readable text (OCR or native).
+- Generates 4–16 questions (default 8) covering distinct topics in the file.
+- Mix of multiple-choice (four options) and short answer; only facts the file supports.
+- Correct answer and explanation are omitted from GET until the operator has answered.
+- Latest-attempt score ≥ 0.8 marks a topic mastered; weak topics can be regenerated.
+- Practice again clears attempts without calling Groq; new questions replace the set.
+- Shown on `/app/practice`, document detail, and mobile Q&A Practice mode.
+
+**Primary source:** `apps/api/app/routers/llm.py` (`create_quiz`, `answer_quiz`), `apps/web/src/app/app/DocumentPractice.tsx`
+
+---
+
 ## Library and overview
 
 ### US-LIB-01 — Browse and download my files
@@ -302,7 +323,7 @@ flowchart TB
 **Acceptance:**
 
 - List is mine only, newest first.
-- Detail (web) shows metadata, OCR if present, brief/chat.
+- Detail (web) shows metadata, OCR if present, brief/chat, and practice questions.
 - Download uses original filename.
 - `has_ocr` indicates whether extraction exists.
 
@@ -319,7 +340,7 @@ flowchart TB
 **Acceptance:**
 
 - DELETE returns 204.
-- Blob, `OcrResult`, `DocumentInsight`, and `DocumentChatMessage` rows are removed.
+- Blob, `OcrResult`, `DocumentInsight`, `DocumentChatMessage`, and `DocumentQuiz` rows are removed.
 - Jobs that pointed at the document as output null out `output_document_id`.
 
 **Primary source:** `apps/api/app/routers/documents.py` (`delete_document`)
@@ -336,7 +357,7 @@ flowchart TB
 
 - Cards: documents, PDFs produced, OCR jobs, average OCR confidence.
 - Table of latest jobs (web shows eight) with type, status, time, duration.
-- Quick links to Convert, Merge, OCR, Q&A, Settings.
+- Quick links to Convert, Merge, OCR, Q&A, Practice, Settings.
 
 **Primary source:** `apps/web/src/app/app/page.tsx`
 
@@ -374,7 +395,7 @@ flowchart TB
 - `EXPO_PUBLIC_API_URL` can be a LAN IP; CORS allows that origin pattern.
 - Android emulator can use `http://10.0.2.2:8000`.
 - Token stored in SecureStore.
-- Tabs cover Home, Convert, Merge, OCR, Q&A, Stats, Settings.
+- Tabs cover Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Stats, Settings.
 
 **Primary source:** `apps/mobile/app.json`, `apps/mobile/app/(tabs)/_layout.tsx`, `apps/mobile/lib/api.ts`
 
@@ -432,6 +453,7 @@ flowchart TB
 | US-LLM-01 | Groq settings | FR-LLM-01–04, FR-LLM-10 |
 | US-LLM-02 | Brief | FR-LLM-05 |
 | US-LLM-03 | Q&A | FR-LLM-06–09 |
+| US-LLM-04 | Practice questions | FR-LLM-11–14 |
 | US-LIB-01 | Library | FR-DOC-04, FR-DOC-05 |
 | US-LIB-02 | Delete | FR-DOC-06 |
 | US-OVR-01 | Overview | FR-STA-01, FR-WEB-02 |

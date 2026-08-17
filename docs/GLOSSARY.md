@@ -26,6 +26,7 @@ Terms below are used across the documentation set. Variable-level definitions li
 | **Paper / ink / stamp / forest** | Design tokens. See Design guidelines. |
 | **Provider** | OCR backend name (`pdf-text`, `tesseract`, `rapidocr`). |
 | **Q&A** | Per-document Groq chat. |
+| **Practice / quiz** | Generated questions from one file so the operator can master its topics. Stored on `document_quizzes`. |
 | **Queue** | Redis list `smartdocs:jobs`. |
 | **Recognized text** | Cleaned OCR/native text (`raw_text` / `recognized_text`). |
 | **Target** | Convert export format id (`pdf`, `docx`, …). |

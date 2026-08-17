@@ -14,10 +14,10 @@ Smart Documents Hub is an operations workspace for inbound documents. It accepts
 1. **A converted file** in a chosen target format (PDF, Word, text, RTF, HTML, Excel, PowerPoint, PNG, or JPEG).
 2. **A merged PDF packet** with sources kept in the order the operator chose.
 3. **A classified OCR result**, including labeled fields, contacts, dates, amounts, sections, leftover unlabeled text, and the full recognized text, exported as JSON (`smartdocs.extraction.v2`).
-4. **A language-model brief and question thread**, using a per-workspace Groq key, grounded only in the file.
+4. **A language-model brief, question thread, and practice set**, using a per-workspace Groq key, grounded only in the file.
 5. **Workspace statistics** for volume, category mix, OCR confidence, completeness, languages, file types, field coverage, and fourteen-day activity.
 
-The product is built as one API with two clients. Authentication is email and password with a JWT. Each operator’s documents, jobs, OCR results, briefs, and chat messages are isolated by `user_id`.
+The product is built as one API with two clients. Authentication is email and password with a JWT. Each operator’s documents, jobs, OCR results, briefs, chat messages, and practice quizzes are isolated by `user_id`.
 
 ### 1.1 Positioning statement
 
@@ -33,7 +33,7 @@ For operations, finance, compliance, and field teams who receive mixed document 
 | Classification is explicit | Twelve document categories with scores and a type confidence. |
 | Extraction is complete, not sparse | The JSON keeps labeled fields *and* unlabeled leftover text. |
 | Language model is opt-in | Groq is per operator, encrypted at rest, and never required for convert/OCR. |
-| Grounded answers only | Q&A may use only the file; otherwise it must say the file does not say. |
+| Grounded answers only | Q&A and practice questions may use only the file; otherwise Q&A must say the file does not say. |
 | Operator-grade visual language | Paper, ink, and stamp colors; serif titles; no decorative chrome. |
 
 ---

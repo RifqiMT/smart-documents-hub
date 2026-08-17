@@ -35,8 +35,10 @@ flowchart LR
   Jordan --> API
   Jordan --> Docker
   Amina --> QNA[File Q&A]
+  Amina --> Practice
   Luis --> QNA
   Priya --> QNA
+  Priya --> Practice
 ```
 
 ---
@@ -72,7 +74,7 @@ Amina sits on a document-control desk. Couriers drop paper that is scanned to JP
 
 ### Jobs in this product
 
-Convert, Merge, Library, Overview (recent jobs), optional Q&A after OCR.
+Convert, Merge, Library, Overview (recent jobs), optional Q&A and practice after OCR.
 
 ### Success looks like
 

@@ -39,6 +39,7 @@ export default function OverviewPage() {
         <Quick href="/app/merge" title="Merge files" body="Order Word, PNG, JPG and PDF into a single packet." />
         <Quick href="/app/ocr" title="Extract & classify" body="Read any document type into structured JSON." />
         <Quick href="/app/ask" title="Ask about a file" body="Write a brief, then question the people, dates, and obligations in an imported document." />
+        <Quick href="/app/practice" title="Master a file" body="Generate questions from an imported document and drill the topics until they stick." />
         <Quick href="/app/settings" title="Language model" body="Connect Groq with an API key so this workspace can read a file with you." />
       </div>
 

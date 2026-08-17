@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DocumentAi } from "../../DocumentAi";
+import { DocumentPractice } from "../../DocumentPractice";
 import { api, downloadDocument, downloadExtractedJson, type Document, type OcrResult } from "@/lib/api";
 import { displayExtracted, formatBytes, formatDate, pct, prettyCategory } from "@/lib/format";
 
@@ -68,6 +69,7 @@ export default function DocumentDetailPage() {
         <p className="mt-6 text-sm text-ink/60">No OCR result yet. Run it from the OCR desk if the file is a scan.</p>
       )}
       <DocumentAi documentId={doc.id} filename={doc.original_filename} />
+      <DocumentPractice documentId={doc.id} filename={doc.original_filename} embedded />
     </div>
   );
 }

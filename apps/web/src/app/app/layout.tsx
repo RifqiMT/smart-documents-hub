@@ -11,6 +11,7 @@ const NAV = [
   { href: "/app/merge", label: "Merge" },
   { href: "/app/ocr", label: "OCR" },
   { href: "/app/ask", label: "Q&A" },
+  { href: "/app/practice", label: "Practice" },
   { href: "/app/documents", label: "Library" },
   { href: "/app/stats", label: "Statistics" },
   { href: "/app/settings", label: "Settings" },

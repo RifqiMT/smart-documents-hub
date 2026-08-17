@@ -15,6 +15,7 @@ import {
   type DocumentSummary,
   type GroqSettings,
 } from "../../lib/api";
+import { PracticePanel } from "../../lib/PracticePanel";
 
 const STARTERS = [
   "What is this file, in one sentence?",
@@ -33,6 +34,7 @@ export default function AskScreen() {
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState("");
   const [busy, setBusy] = useState<"summary" | "ask" | "">("");
+  const [mode, setMode] = useState<"ask" | "practice">("ask");
 
   const current = docs.find((doc) => doc.id === selected);
   const ready = Boolean(settings?.configured);
@@ -90,11 +92,43 @@ export default function AskScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#EFE7D9" }} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-      <Text style={{ color: "#9B2C2C", letterSpacing: 2, fontSize: 11, textTransform: "uppercase" }}>Q&A</Text>
-      <Text style={{ fontSize: 28, fontFamily: "Georgia", marginTop: 6 }}>Ask about a file</Text>
-      <Text style={{ marginTop: 8, color: "#5C564E", lineHeight: 22 }}>
-        Write a brief of an imported document, then ask about the people, dates, amounts, and obligations in it.
+      <Text style={{ color: "#9B2C2C", letterSpacing: 2, fontSize: 11, textTransform: "uppercase" }}>
+        {mode === "practice" ? "Practice" : "Q&A"}
       </Text>
+      <Text style={{ fontSize: 28, fontFamily: "Georgia", marginTop: 6 }}>
+        {mode === "practice" ? "Master a file" : "Ask about a file"}
+      </Text>
+      <Text style={{ marginTop: 8, color: "#5C564E", lineHeight: 22 }}>
+        {mode === "practice"
+          ? "Generate questions from an imported document and drill its topics until they stick."
+          : "Write a brief of an imported document, then ask about the people, dates, amounts, and obligations in it."}
+      </Text>
+      <View style={{ flexDirection: "row", marginTop: 16, gap: 8 }}>
+        <Pressable
+          onPress={() => setMode("ask")}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            backgroundColor: mode === "ask" ? "#221e1a" : "#fff",
+            borderWidth: 1,
+            borderColor: "#D6CBB8",
+          }}
+        >
+          <Text style={{ textAlign: "center", color: mode === "ask" ? "#EFE7D9" : "#1A1714" }}>Ask</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setMode("practice")}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            backgroundColor: mode === "practice" ? "#221e1a" : "#fff",
+            borderWidth: 1,
+            borderColor: "#D6CBB8",
+          }}
+        >
+          <Text style={{ textAlign: "center", color: mode === "practice" ? "#EFE7D9" : "#1A1714" }}>Practice</Text>
+        </Pressable>
+      </View>
 
       {!ready && settings ? (
         <Pressable
@@ -103,7 +137,7 @@ export default function AskScreen() {
         >
           <Text style={{ fontFamily: "Georgia", fontSize: 18 }}>Connect a language model</Text>
           <Text style={{ marginTop: 6, color: "#5C564E", lineHeight: 20 }}>
-            Add a Groq API key in Settings. This workspace can then write a brief and answer from the file.
+            Add a Groq API key in Settings. This workspace can then write a brief, answer from the file, and generate practice questions.
           </Text>
           <Text style={{ marginTop: 10, textDecorationLine: "underline" }}>Open Settings</Text>
         </Pressable>
@@ -142,6 +176,10 @@ export default function AskScreen() {
         </ScrollView>
       )}
 
+      {mode === "practice" ? (
+        <PracticePanel documentId={selected} ready={ready} />
+      ) : (
+        <>
       <View style={{ marginTop: 22, backgroundColor: "#fff", borderWidth: 1, borderColor: "#D6CBB8" }}>
         <View style={{ padding: 14, borderBottomWidth: 1, borderBottomColor: "#D6CBB8" }}>
           <Text style={{ fontSize: 11, color: "#8A8175", letterSpacing: 1.5, textTransform: "uppercase" }}>File brief</Text>
@@ -239,6 +277,8 @@ export default function AskScreen() {
           </Pressable>
         </View>
       </View>
+        </>
+      )}
     </ScrollView>
   );
 }

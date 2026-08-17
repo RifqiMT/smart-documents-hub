@@ -81,7 +81,7 @@ File stream with `filename=original_filename`. `404` if row or blob missing.
 
 ### `DELETE /documents/{document_id}`
 
-`204`. Deletes blob, OCR, insight, chat; sets `jobs.output_document_id` to null where it pointed at this id.
+`204`. Deletes blob, OCR, insight, chat, quiz; sets `jobs.output_document_id` to null where it pointed at this id.
 
 ---
 
@@ -186,6 +186,32 @@ Up to 50 messages, oldest first.
 **Response:** `AskResponse` (`answer`, `model`, `messages`).
 
 `400` without key or readable text.
+
+### `GET /documents/{document_id}/quiz`
+
+`200 DocumentQuizOut`; `404` if no practice set yet.
+
+Questions omit `answer` and `explanation` until `revealed` is true (the operator has submitted at least one attempt).
+
+### `POST /documents/{document_id}/quiz`
+
+Create or replace the practice set. Optional body (`QuizGenerateRequest`): `count` (4–16, default 8), `focus_topics` (string list, typically weak topics).
+
+`400` without key or readable text; `502` if the model JSON cannot be parsed into at least four usable questions.
+
+### `POST /documents/{document_id}/quiz/answers`
+
+**Body:** `{ "question_id": "...", "answer": "..." }` (answer 1–2000 chars).
+
+Grades against the stored key (no Groq call). `404` if no set or unknown question.
+
+### `POST /documents/{document_id}/quiz/reset`
+
+Clears attempts, keeps questions. `404` if no set.
+
+`DocumentQuizOut`: `document_id`, `model`, `topics[]`, `questions[]`, `mastery`, `updated_at`.
+
+`mastery`: `answered`, `total`, `correct_last`, `overall` (`correct_last / answered`), `by_topic[]` (`topic`, `score`, `attempts`, `correct`, `total`, `mastered` at score ≥ 0.8), `weak_topics[]`, `complete`.
 
 ---
 

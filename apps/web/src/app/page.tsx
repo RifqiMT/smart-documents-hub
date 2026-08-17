@@ -23,6 +23,11 @@ const capabilities = [
   },
   {
     kicker: "05",
+    title: "Master the material",
+    body: "Generate practice questions from an imported file and drill its topics until you can answer them from memory.",
+  },
+  {
+    kicker: "06",
     title: "Operational statistics",
     body: "Confidence, completeness, language mix, category volume and processing time — ready for operations review.",
   },
@@ -76,7 +81,7 @@ export default function HomePage() {
       </section>
 
       <section className="border-t border-ink/10 px-6 py-16 md:px-10">
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {capabilities.map((item) => (
             <article key={item.kicker} className="border-t border-ink pt-4">
               <p className="text-xs tracking-[0.2em] text-stamp">{item.kicker}</p>
