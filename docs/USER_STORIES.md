@@ -251,6 +251,7 @@ flowchart TB
 - Encrypted at rest; API returns `hint` only.
 - I can change model without re-entering the key.
 - I can delete the key.
+- I can choose GPT-OSS 120B, GPT-OSS 20B, or Qwen 3.6 27B.
 - Convert/OCR still work with no key.
 
 **Primary source:** `apps/web/src/app/app/settings/page.tsx`, `apps/api/app/routers/llm.py`
@@ -286,7 +287,7 @@ flowchart TB
 - System prompt: lead with the answer; use only the document; otherwise “The file does not say.”
 - Thread persists; last 20 messages sent as history.
 - Suggested starters are available in the UI.
-- Temperature 0.2; fallback model if the chosen model is rejected.
+- Temperature 0.2; if the chosen model is rejected, retry GPT-OSS 20B then Qwen 3.6 27B.
 
 **Primary source:** `apps/api/app/routers/llm.py` (`ask_document`), `apps/web/src/lib/aiText.tsx`
 

@@ -64,7 +64,8 @@ Each guardrail has an ID, a statement, a rationale, and what to do instead.
 | --- | --- | --- | --- |
 | TG-01 | Maximum upload size | `MAX_UPLOAD_MB` default **50** MB per file | `routers/documents.py` → HTTP 413 |
 | TG-02 | Image pixels | Pillow `MAX_IMAGE_PIXELS = 80_000_000` | `conversion.py` |
-| TG-03 | Question length | **1–4000** characters | `AskRequest` |
+| TG-03 | Question length | **1–4000** characters (Q&A) | `AskRequest` |
+| TG-03b | Practice answer length | **1–2000** characters | `QuizAnswerRequest` |
 | TG-04 | LLM file context | **24,000** characters | `MAX_CONTEXT_CHARS` |
 | TG-05 | Client job poll | **90** attempts × **1** second | `api.enqueue` web (and mobile equivalent) |
 | TG-06 | Groq chat timeout | **90** seconds | `groq.py` |
@@ -77,9 +78,10 @@ Each guardrail has an ID, a statement, a rationale, and what to do instead.
 | TG-13 | Password minimum | **8** characters | `UserCreate` |
 | TG-14 | Display name | **1–120** characters | `UserCreate` |
 | TG-15 | JWT lifetime | Default **10,080** minutes (7 days) | `ACCESS_TOKEN_EXPIRE_MINUTES` |
-| TG-16 | Chat completion temperature | **0.2** | `chat_completion` |
+| TG-16 | Chat completion temperature | **0.2** (brief, Q&A); **0.35** (practice generation) | `chat_completion` / `create_quiz` |
 | TG-17 | Unlabeled passages | Max **100** | `collect_unlabeled` |
 | TG-18 | Contents / lists | Max **60** sections, **40** lists | `parse_contents` |
+| TG-18b | Practice question count | **4–16**, default **8**; parser requires at least 4 usable | `QuizGenerateRequest`, `MIN_QUESTIONS` |
 
 Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 3.0 for OCR).
 
@@ -135,10 +137,11 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | ID | Guardrail |
 | --- | --- |
 | TG-46 | Validate Groq keys **live** before save. |
-| TG-47 | If the chosen model fails with a model/400 error, fall back to **`llama-3.1-8b-instant`**. Do not retry forever. |
+| TG-47 | If the chosen model fails with a retryable model/400 error, try **`openai/gpt-oss-20b`** then **`qwen/qwen3.6-27b`**. Do not retry 401/403. JSON-mode failures may retry the same model without `response_format`. |
 | TG-48 | System prompts must remain **grounded** (no “invent a plausible due date”). |
 | TG-49 | Do not send the entire library to Groq — **one document** per brief/thread/practice set. |
-| TG-50 | Groq is a **runtime dependency of Q&A only**. Outage must not take down convert/OCR. |
+| TG-50 | Groq is a **runtime dependency of brief, Q&A, and practice only**. Outage must not take down convert/OCR. |
+| TG-51 | Practice answers stay **hidden until attempted**. Do not return `answer` or `explanation` on GET for unrevealed questions. |
 
 ---
 

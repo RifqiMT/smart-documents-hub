@@ -17,7 +17,9 @@
     },
     "android": {
       "package": "local.smartdocs.hub",
-      "permissions": ["CAMERA"]
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -29,7 +31,8 @@
           "photosPermission": "Allow access to attach document photos.",
           "cameraPermission": "Allow the camera to capture documents."
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }

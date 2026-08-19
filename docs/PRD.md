@@ -174,12 +174,12 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-LLM-01 | Operators save a Groq API key after live validation | M | Invalid key rejected; key stored encrypted |
 | FR-LLM-02 | Key hint shows first 4 and last 4 characters | M | Full key never returned |
 | FR-LLM-03 | Operators may clear the key | M | `configured` becomes false |
-| FR-LLM-04 | Model list includes Llama 3.3 70B (default), Llama 3.1 8B Instant, Llama 4 Scout, GPT-OSS 20B, Gemma 2 9B | M | Settings UI shows labels and notes |
+| FR-LLM-04 | Model list is GPT-OSS 120B (default), GPT-OSS 20B, and Qwen 3.6 27B; retired Llama/Gemma ids alias to current models | M | Settings UI shows `GROQ_MODEL_OPTIONS`; `resolve_model` maps aliases |
 | FR-LLM-05 | Brief uses a fixed operations-desk prompt (Brief + Key facts bullets) | M | Stored on `document_insights` |
 | FR-LLM-06 | Q&A uses only the document; if missing, answer “The file does not say.” | M | System prompt in `llm.py` |
 | FR-LLM-07 | Questions 1–4000 characters; chat history last 20 sent, last 50 returned | M | Schema `AskRequest` |
 | FR-LLM-08 | Context clipped to 24,000 characters | M | `document_plain_text` |
-| FR-LLM-09 | If the chosen model fails, fall back to `llama-3.1-8b-instant` | S | `groq.py` |
+| FR-LLM-09 | If the chosen model fails, retry `openai/gpt-oss-20b` then `qwen/qwen3.6-27b` | S | `FALLBACK_MODELS` in `groq.py` |
 | FR-LLM-10 | Convert/OCR work without a Groq key | M | Settings empty does not block jobs |
 | FR-LLM-11 | Operators can generate 4–16 practice questions from one imported file | M | `POST /documents/{id}/quiz`; requires key and readable text |
 | FR-LLM-12 | Correct answers and explanations are omitted until the question is attempted | M | `QuizQuestionOut.answer` is null when `revealed` is false |

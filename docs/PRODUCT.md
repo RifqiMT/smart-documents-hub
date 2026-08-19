@@ -115,12 +115,13 @@ With a Groq key in Settings:
 
 - **Write a brief** — a file brief with Key facts (parties, dates, amounts, obligations, contacts) using only supported facts.
 - **Ask a question** — threaded Q&A, last twenty messages sent as history, answers stored per document.
+- **Practice the file** — generate 4–16 grounded questions (default 8), answer multiple-choice and short questions, reveal a file-based explanation after each attempt, and track topic mastery (latest-attempt accuracy ≥ 0.8).
 
-The language model receives detected type, labeled fields, and clipped plain text (maximum 24,000 characters). Images without OCR cannot be asked about until OCR has run.
+The language model receives detected type, labeled fields, and clipped plain text (maximum 24,000 characters). Images without OCR cannot be briefed, asked about, or practiced until OCR has run.
 
 ### 4.5 Library
 
-List documents, open a detail page (web), download originals and outputs, delete a document (and its OCR, brief, and chat), and see whether OCR exists (`has_ocr`).
+List documents, open a detail page (web), download originals and outputs, delete a document (and its OCR, brief, chat, and practice set), and see whether OCR exists (`has_ocr`).
 
 ### 4.6 Statistics
 
@@ -128,7 +129,7 @@ Workspace-scoped overview: document count, PDF count, OCR job count, storage byt
 
 ### 4.7 Account and settings
 
-Register (email, name, password ≥ 8 characters), sign in, inspect `/auth/me`, save or clear a Groq API key (validated against Groq’s models endpoint), and choose a model (Llama 3.3 70B default, with 8B Instant fallback if the chosen model is rejected).
+Register (email, name, password ≥ 8 characters), sign in, inspect `/auth/me`, save or clear a Groq API key (validated against Groq’s models endpoint), and choose a model. The shipped catalog is GPT-OSS 120B (default), GPT-OSS 20B (faster), and Qwen 3.6 27B (preview). Retired Llama and Gemma ids stored on older rows map through `MODEL_ALIASES`. If the chosen model is rejected, Groq retries `openai/gpt-oss-20b` then `qwen/qwen3.6-27b`.
 
 ---
 
@@ -197,7 +198,7 @@ flowchart TD
   H --> I[OcrResult + extraction JSON]
   G --> J[Library / download]
   I --> J
-  I --> K[Optional Groq brief and Q&A]
+  I --> K[Optional Groq brief, Q&A, practice]
   B --> L[Statistics aggregates]
   G --> L
   I --> L
@@ -234,7 +235,7 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | Mobile | Expo 52, React Native 0.76, Expo Router | iOS/Android client |
 | OCR | Tesseract when present; RapidOCR (ONNX) otherwise; `pdf-text` for native PDFs | Text capture |
 | Office | LibreOffice when present; Python fallbacks | High-fidelity conversion |
-| LLM | Groq OpenAI-compatible Chat Completions | Briefs and Q&A |
+| LLM | Groq OpenAI-compatible Chat Completions | Briefs, Q&A, and practice questions |
 | Auth | bcrypt passwords, HS256 JWT | Bearer token |
 
 ---
@@ -273,14 +274,15 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | `/app/merge` | Merge |
 | `/app/ocr` | OCR and JSON |
 | `/app/ask` | Pick a library file and Q&A |
+| `/app/practice` | Generate and answer practice questions from a library file |
 | `/app/documents` | Library |
-| `/app/documents/[id]` | Document detail, OCR, brief, chat |
+| `/app/documents/[id]` | Document detail, OCR, brief, chat, practice |
 | `/app/stats` | Statistics |
 | `/app/settings` | Groq key and model |
 
 ### Mobile tabs
 
-Home, Convert, Merge, OCR, Q&A, Stats, Settings.
+Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Stats, Settings.
 
 ---
 
@@ -292,6 +294,7 @@ The product is successful when an operator can, in one workspace:
 - Merge a packet without desktop Acrobat.
 - Obtain a classified JSON that a human can check against the page.
 - Ask a factual question about a file without leaving the workspace.
+- Generate practice questions from a training pack or contract and drill weak topics.
 - See whether OCR quality and volume are trending in the right direction.
 
 Quantitative targets live in [Metrics and OKRs](./METRICS.md).

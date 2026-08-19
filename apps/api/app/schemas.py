@@ -196,7 +196,7 @@ class GroqSettingsIn(BaseModel):
     """Save or update language-model settings. api_key is required if none is stored yet."""
 
     api_key: Optional[str] = Field(default=None, description="Groq API key. Validated live, then stored encrypted. Never returned.")
-    model: Optional[str] = Field(default=None, description="Groq model id, for example llama-3.3-70b-versatile.")
+    model: Optional[str] = Field(default=None, description="Groq model id, for example openai/gpt-oss-120b.")
 
 
 class GroqModelOption(BaseModel):

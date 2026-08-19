@@ -1,48 +1,51 @@
-"""Groq Chat Completions client. Per-operator keys; fallback model llama-3.1-8b-instant on model errors."""
+"""Groq Chat Completions client. Per-operator keys; retired Llama ids map to current Groq production models."""
 
 from __future__ import annotations
 
-from typing import List
+from typing import Iterable, List, Optional
 
 import httpx
 
 GROQ_API = "https://api.groq.com/openai/v1"
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_MODEL_OPTIONS = [
     {
-        "id": "llama-3.3-70b-versatile",
-        "label": "Llama 3.3 70B",
+        "id": "openai/gpt-oss-120b",
+        "label": "GPT-OSS 120B",
         "note": "Careful reading of long files",
-    },
-    {
-        "id": "llama-3.1-8b-instant",
-        "label": "Llama 3.1 8B",
-        "note": "Faster replies",
-    },
-    {
-        "id": "meta-llama/llama-4-scout-17b-16e-instruct",
-        "label": "Llama 4 Scout",
-        "note": "Newer compact model",
     },
     {
         "id": "openai/gpt-oss-20b",
         "label": "GPT-OSS 20B",
-        "note": "Open-weight alternative",
+        "note": "Faster replies",
     },
     {
-        "id": "gemma2-9b-it",
-        "label": "Gemma 2 9B",
-        "note": "Light and quick",
+        "id": "qwen/qwen3.6-27b",
+        "label": "Qwen 3.6 27B",
+        "note": "Preview — dense files",
     },
 ]
 GROQ_MODELS = [item["id"] for item in GROQ_MODEL_OPTIONS]
-FALLBACK_MODEL = "llama-3.1-8b-instant"
+FALLBACK_MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.6-27b"]
+MODEL_ALIASES = {
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "gemma2-9b-it": "openai/gpt-oss-20b",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "openai/gpt-oss-120b",
+    "llama3-8b-8192": "openai/gpt-oss-20b",
+    "llama3-70b-8192": "openai/gpt-oss-120b",
+}
 
 
 class GroqError(Exception):
     def __init__(self, message: str, status_code: int = 400):
         super().__init__(message)
         self.status_code = status_code
+
+
+def resolve_model(model: Optional[str]) -> str:
+    raw = (model or "").strip() or DEFAULT_GROQ_MODEL
+    return MODEL_ALIASES.get(raw, raw)
 
 
 def validate_api_key(api_key: str) -> None:
@@ -71,16 +74,47 @@ def chat_completion(
     json_mode: bool = False,
 ) -> str:
     key = (api_key or "").strip()
-    chosen = (model or DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
-    try:
-        return _complete(key, messages, chosen, temperature, json_mode)
-    except GroqError as exc:
-        detail = str(exc).lower()
-        if json_mode and ("json" in detail or "response_format" in detail):
-            return _complete(key, messages, chosen, temperature, False)
-        if chosen != FALLBACK_MODEL and ("model" in detail or exc.status_code == 400):
-            return _complete(key, messages, FALLBACK_MODEL, temperature, json_mode)
-        raise
+    chosen = resolve_model(model)
+    last_error: Optional[GroqError] = None
+    tried = set()
+    for candidate in _candidates(chosen):
+        if candidate in tried:
+            continue
+        tried.add(candidate)
+        try:
+            return _complete(key, messages, candidate, temperature, json_mode)
+        except GroqError as exc:
+            last_error = exc
+            detail = str(exc).lower()
+            if json_mode and ("json" in detail or "response_format" in detail):
+                try:
+                    return _complete(key, messages, candidate, temperature, False)
+                except GroqError as inner:
+                    last_error = inner
+                    detail = str(inner).lower()
+            if not _is_retryable_model_error(last_error, detail):
+                raise last_error
+    if last_error:
+        raise last_error
+    raise GroqError("Groq returned an empty response")
+
+
+def _candidates(chosen: str) -> Iterable[str]:
+    yield chosen
+    for item in FALLBACK_MODELS:
+        if item != chosen:
+            yield item
+
+
+def _is_retryable_model_error(exc: GroqError, detail: str) -> bool:
+    if exc.status_code in (401, 403):
+        return False
+    return (
+        "does not exist" in detail
+        or "do not have access" in detail
+        or "model" in detail
+        or exc.status_code == 400
+    )
 
 
 def _complete(

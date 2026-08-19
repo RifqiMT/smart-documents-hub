@@ -37,7 +37,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 | Images / PDF | Pillow 10.4, pillow-heif, pypdf, pypdfium2, ReportLab | `MAX_IMAGE_PIXELS` 80e6 |
 | Office | python-docx, openpyxl, python-pptx, lxml; LibreOffice in Docker | |
 | OCR | pytesseract / Tesseract; RapidOCR ONNX; langdetect | `OCR_PROVIDER=auto` |
-| LLM | httpx → Groq OpenAI-compatible API | Per-user key |
+| LLM | httpx → Groq OpenAI-compatible API | Per-user key; default `openai/gpt-oss-120b` |
 | Crypto | cryptography Fernet wrapping Groq keys | Derived from `SECRET_KEY` |
 | Web | Next.js 15, React 19, Tailwind 3.4, Recharts 2.15, TypeScript 5.7 | Node 20+ |
 | Mobile | Expo 52, RN 0.76, Expo Router 4, SecureStore | |

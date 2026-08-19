@@ -80,7 +80,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     hashed_password: Mapped[str] = mapped_column(String(255))
     groq_api_key_encrypted: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    groq_model: Mapped[str] = mapped_column(String(120), default="llama-3.3-70b-versatile")
+    groq_model: Mapped[str] = mapped_column(String(120), default="openai/gpt-oss-120b")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     documents: Mapped[List["Document"]] = relationship(back_populates="owner")

@@ -71,7 +71,7 @@ When `WORKER_QUEUE=true` and Redis accepts `RPUSH`:
 
 If Redis fails at enqueue time, the API logs a warning and processes in-request (same as local default).
 
-### 2.3 OCR and optional Q&A
+### 2.3 OCR and optional language-model features
 
 ```mermaid
 flowchart TD

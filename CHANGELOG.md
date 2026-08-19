@@ -12,8 +12,13 @@ Product documentation for the current version lives in [`docs/`](./docs/README.m
 
 ### Added
 
-- Practice questions generated from an imported file (Groq JSON, 4–16 questions). Operators answer multiple-choice and short questions, see a file-grounded explanation after each attempt, and track topic mastery (80% on the latest try). Web: `/app/practice` and document detail. Mobile: Practice mode on the Q&A tab.
-- API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted. Delete document cascades the quiz row.
+- Practice questions generated from an imported file (Groq JSON, 4–16 questions, default 8). Operators answer multiple-choice and short questions, see a file-grounded explanation after each attempt, and track topic mastery (80% on the latest try). Web: `/app/practice` and document detail. Mobile: Practice mode on the Q&A tab.
+- API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted. Delete document cascades the quiz row (`document_quizzes`).
+- Product documentation refresh (19 August 2026) covering practice formulas, Groq catalog, metrics, guardrails, and traceability.
+
+### Changed
+
+- Groq production catalog is now GPT-OSS 120B (default), GPT-OSS 20B, and Qwen 3.6 27B. Retired Llama 3.x, Llama 4 Scout, and Gemma 2 ids alias to those models. Fallback order after the chosen id: `openai/gpt-oss-20b`, then `qwen/qwen3.6-27b`. JSON-mode practice generation retries without `response_format` if Groq rejects JSON mode.
 
 ---
 

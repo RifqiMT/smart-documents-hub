@@ -159,6 +159,8 @@ Attachment `{stem}.extracted.json`, UTF-8, `smartdocs.extraction.v2`. See [Extra
 
 `GroqSettingsOut`: `configured`, `hint`, `model`, `models`, `choices[]` (`id`, `label`, `note`).
 
+Shipped model ids: `openai/gpt-oss-120b` (default, “Careful reading of long files”), `openai/gpt-oss-20b` (“Faster replies”), `qwen/qwen3.6-27b` (“Preview — dense files”). Stored Llama/Gemma ids are aliased at call time.
+
 ### `PUT /settings/groq`
 
 **Body:** optional `api_key`, optional `model`. If no key is stored yet, `api_key` is required. Key is validated against Groq `GET /models`.

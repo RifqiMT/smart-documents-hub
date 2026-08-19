@@ -1,9 +1,9 @@
 # Smart Documents Hub — Product Documentation Set
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased (practice questions; Groq production catalog)  
 **Audience:** Product, engineering, design, operations, and compliance stakeholders  
-**Status:** Current as of the 1.0.0 workspace (web console, Expo mobile clients, and FastAPI core)
+**Status:** Current as of 19 August 2026 (web console, Expo mobile clients, and FastAPI core)
 
 This folder is the canonical product documentation set for Smart Documents Hub. It describes what the product is, who it serves, how it behaves, which variables and metrics it exposes, and the limits that govern further development.
 

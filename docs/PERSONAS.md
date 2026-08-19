@@ -204,7 +204,7 @@ Noah photographs notices, delivery notes, and whiteboards. He needs to convert a
 
 ### Jobs in this product
 
-Mobile login, Convert, Merge, OCR, Home stats snapshot, Settings.
+Mobile login, Convert, Merge, OCR, Home stats snapshot, Q&A Practice mode, Settings.
 
 ### Success looks like
 
@@ -323,6 +323,7 @@ Compose is healthy; `GET /health` returns ok; a script can register, upload, and
 | Merge | P | S | S | S | — | S |
 | OCR + JSON | S | P | P | S | — | S |
 | File brief / Q&A | S | S | P | — | — | S |
+| Practice questions | S | S | S | S | — | S |
 | Library | P | P | P | S | S | S |
 | Statistics | S | S | S | — | P | S |
 | Settings (Groq) | S | S | P | S | — | P |

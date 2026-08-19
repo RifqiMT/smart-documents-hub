@@ -95,6 +95,10 @@ The team may compute these from the same tables without new instrumentation.
 | PM-EXT-06 | Questions per document | `count(chat messages role=user) / count(documents with chat)` | Engagement |
 | PM-EXT-07 | Convert-to-download | Completed convert jobs with `output_document_id` not null | Happy path |
 | PM-EXT-08 | Merge packet size | Mean `meta.source_count` on merge jobs | Packet complexity |
+| PM-EXT-09 | Practice attach rate | `count(DocumentQuiz) / count(documents with readable text)` | Whether files get a practice set |
+| PM-EXT-10 | Practice completion | Share of quiz rows with `mastery.complete` | Whether operators finish a set |
+| PM-EXT-11 | Topic mastery rate | Mean of `mastered` across `by_topic` on complete sets | Learning outcome |
+| PM-EXT-12 | Practice overall accuracy | Mean `mastery.overall` on sets with `answered > 0` | Latest-attempt quality |
 
 ---
 
@@ -104,7 +108,7 @@ The team may compute these from the same tables without new instrumentation.
 | --- | --- | --- | --- | --- |
 | Volume, quality, mix, 14-day | `documents`, `jobs`, `ocr_results` | `GET /stats/overview` | `/app`, `/app/stats` | Home, Stats |
 | Job ledger | `jobs` | `GET /jobs` | Overview table | Home |
-| LLM usage | `document_insights`, `document_chat_messages`, `users` | Not aggregated in 1.0.0 | Settings / Q&A | Settings / Q&A |
+| LLM usage | `document_insights`, `document_chat_messages`, `document_quizzes`, `users` | Quiz per document; briefs/chat not aggregated in `/stats` | Settings / Q&A / Practice | Settings / Q&A Practice |
 
 There is **no third-party analytics SDK** in 1.0.0.
 
@@ -149,6 +153,17 @@ OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be
 | KR3.2 | Supported-question eval: factual match | ≥ 90% exact or equivalent on a 40-item set | Offline eval |
 | KR3.3 | Settings save success for valid Groq keys | 100% of keys that Groq accepts | `PUT /settings/groq` |
 | KR3.4 | Zero incidents of returning the raw Groq key in API responses | 0 | Security review |
+| KR3.5 | Practice questions with invented facts on a 20-file gold set | ≤ 5% of generated questions | Offline eval |
+
+### Objective 6 — Practice that operators finish
+
+**Why:** A generated set that nobody completes is unused token spend.
+
+| Key result | Metric | Target (illustrative) | Source |
+| --- | --- | --- | --- |
+| KR6.1 | Practice attach rate on training-material documents (PM-EXT-09) | Track; set a baseline this cycle | `document_quizzes` |
+| KR6.2 | Share of started sets that reach `mastery.complete` (PM-EXT-10) | ≥ 60% in usability tests | Quiz rows |
+| KR6.3 | Unrevealed GET never includes `answer` or `explanation` | 100% of API tests | `test_quiz.py`, `test_llm.py` |
 
 ### Objective 4 — Operable by P-IT without folklore
 

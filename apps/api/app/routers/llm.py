@@ -33,6 +33,7 @@ from ..services.groq import (
     GROQ_MODELS,
     GroqError,
     chat_completion,
+    resolve_model,
     validate_api_key,
 )
 from ..services.quiz import (
@@ -62,7 +63,7 @@ def get_groq_settings(user: User = Depends(get_current_user)):
     return GroqSettingsOut(
         configured=configured,
         hint=hint,
-        model=user.groq_model or DEFAULT_GROQ_MODEL,
+        model=resolve_model(user.groq_model or DEFAULT_GROQ_MODEL),
         models=GROQ_MODELS,
         choices=GROQ_MODEL_OPTIONS,
     )
@@ -76,7 +77,7 @@ def save_groq_settings(
 ):
     """Validate and encrypt a Groq API key, and/or update the selected model."""
     if payload.model:
-        user.groq_model = payload.model.strip()
+        user.groq_model = resolve_model(payload.model.strip())
     key = (payload.api_key or "").strip()
     if key:
         try:
@@ -428,7 +429,7 @@ def _require_key(user: User) -> Tuple[str, str]:
             detail="Add a language-model key in Settings before writing a brief, asking about a file, or generating practice questions.",
         )
     try:
-        return decrypt_secret(user.groq_api_key_encrypted), user.groq_model or DEFAULT_GROQ_MODEL
+        return decrypt_secret(user.groq_api_key_encrypted), resolve_model(user.groq_model)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

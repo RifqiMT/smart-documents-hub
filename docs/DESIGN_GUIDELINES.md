@@ -327,8 +327,9 @@ Known 1.0.0 gaps (do not pretend they are done): no documented focus ring token;
 | `/app/merge` | Uploader, order controls, ink merge | |
 | `/app/ocr` | Uploader, stamp extract, JSON panel | Stamp primary |
 | `/app/ask` | File picker + `DocumentAi` | |
+| `/app/practice` | File picker + `DocumentPractice` | Forest topic bars when mastered |
 | `/app/documents` | Library table | |
-| `/app/documents/[id]` | Metadata, OCR, `DocumentAi` | |
+| `/app/documents/[id]` | Metadata, OCR, `DocumentAi`, `DocumentPractice` | |
 | `/app/stats` | Cards + Recharts | Chart palette §2.4 |
 | `/app/settings` | Groq form | Stamp kicker |
 

@@ -54,7 +54,7 @@ def ensure_user_llm_columns() -> None:
     if "groq_api_key_encrypted" not in columns:
         statements.append("ALTER TABLE users ADD COLUMN groq_api_key_encrypted TEXT")
     if "groq_model" not in columns:
-        statements.append("ALTER TABLE users ADD COLUMN groq_model VARCHAR(120) DEFAULT 'llama-3.3-70b-versatile'")
+        statements.append("ALTER TABLE users ADD COLUMN groq_model VARCHAR(120) DEFAULT 'openai/gpt-oss-120b'")
     if not statements:
         return
     with engine.begin() as conn:

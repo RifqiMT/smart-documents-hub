@@ -146,7 +146,7 @@ Enums are stored as **non-native** string enums (`native_enum=False`) so SQLite 
 
 ### users
 
-One row per operator. Email unique, indexed. `groq_model` default `llama-3.3-70b-versatile`. Groq key ciphertext nullable.
+One row per operator. Email unique, indexed. `groq_model` default `openai/gpt-oss-120b`. Groq key ciphertext nullable. Retired Llama/Gemma ids are resolved at call time via `MODEL_ALIASES`.
 
 ### documents
 

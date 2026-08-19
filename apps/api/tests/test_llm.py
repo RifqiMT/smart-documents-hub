@@ -4,7 +4,7 @@ from fastapi import HTTPException
 
 from app.models import User
 from app.routers.llm import _require_key
-from app.services.groq import GroqError, chat_completion, validate_api_key
+from app.services.groq import GroqError, chat_completion, resolve_model, validate_api_key
 from app.services.secrets import decrypt_secret, encrypt_secret, key_hint
 
 
@@ -46,6 +46,28 @@ def test_validate_api_key_rejects_unauthorized():
         except GroqError as exc:
             assert exc.status_code == 401
             assert "rejected" in str(exc).lower()
+
+
+def test_retired_llama_ids_map_to_current_models():
+    assert resolve_model("llama-3.1-8b-instant") == "openai/gpt-oss-20b"
+    assert resolve_model("llama-3.3-70b-versatile") == "openai/gpt-oss-120b"
+    assert resolve_model("") == "openai/gpt-oss-120b"
+
+
+def test_chat_completion_falls_back_when_model_missing():
+    missing = Mock()
+    missing.status_code = 400
+    missing.json.return_value = {
+        "error": {"message": "The model `openai/gpt-oss-120b` does not exist or you do not have access to it."}
+    }
+    ok = Mock()
+    ok.status_code = 200
+    ok.json.return_value = {"choices": [{"message": {"content": "Brief of the file."}}]}
+    with patch("app.services.groq.httpx.post", side_effect=[missing, ok]) as post:
+        text = chat_completion("gsk_test", [{"role": "user", "content": "hi"}])
+    assert text == "Brief of the file."
+    assert post.call_args_list[0][1]["json"]["model"] == "openai/gpt-oss-120b"
+    assert post.call_args_list[1][1]["json"]["model"] == "openai/gpt-oss-20b"
 
 
 def test_chat_completion_returns_model_text():

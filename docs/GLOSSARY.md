@@ -26,6 +26,8 @@ Terms below are used across the documentation set. Variable-level definitions li
 | **Paper / ink / stamp / forest** | Design tokens. See Design guidelines. |
 | **Provider** | OCR backend name (`pdf-text`, `tesseract`, `rapidocr`). |
 | **Q&A** | Per-document Groq chat. |
+| **Mastery** | Latest-attempt accuracy ≥ 0.8 on a practice topic (`MASTERY_THRESHOLD`). |
+| **Fold** | Normalized string used to grade practice answers (lowercase, no punctuation, no a/an/the). |
 | **Practice / quiz** | Generated questions from one file so the operator can master its topics. Stored on `document_quizzes`. |
 | **Queue** | Redis list `smartdocs:jobs`. |
 | **Recognized text** | Cleaned OCR/native text (`raw_text` / `recognized_text`). |

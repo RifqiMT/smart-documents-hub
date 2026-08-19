@@ -120,12 +120,18 @@ flowchart LR
   Document --> document_plain_text
   OcrResult --> document_plain_text
   document_plain_text --> MAX_CONTEXT_CHARS
-  groq_model --> chat_completion
+  groq_model --> resolve_model
+  resolve_model --> chat_completion
   groq_api_key_encrypted --> chat_completion
   chat_completion --> summary
   chat_completion --> answer
+  chat_completion --> DocumentQuiz
   AskRequest.question --> DocumentChatMessage
   answer --> DocumentChatMessage
+  DocumentQuiz --> public_question
+  public_question --> mastery[compute_mastery]
+  QuizAnswerRequest --> apply_answer
+  apply_answer --> DocumentQuiz
 ```
 
 ---
@@ -425,21 +431,25 @@ Web display helpers:
 | `groq_api_key_encrypted` | Stored Groq key | Fernet ciphertext of the operator’s Groq key. | `encrypt_secret(api_key)` after live validation. | `users.groq_api_key_encrypted`; never returned. | Ciphertext string |
 | `api_key` (input) | Groq API key | Operator-supplied Groq secret. | User input; validated `GET https://api.groq.com/openai/v1/models`. | Settings form; `GroqSettingsIn.api_key`. | `gsk_…` (not logged) |
 | `hint` | Key hint | Masked reminder that a key is saved. | First 4 + `…` + last 4 characters; or `"saved"` if shorter than 8. | Settings. | `gsk_…ab12` |
-| `groq_model` | Language model | Groq model id used for briefs and questions. | User selection; default `llama-3.3-70b-versatile`. | `users.groq_model`; Settings select. | `llama-3.3-70b-versatile` |
+| `groq_model` | Language model | Groq model id used for briefs, questions, and practice. | User selection; `resolve_model` applies aliases; default `openai/gpt-oss-120b`. | `users.groq_model`; Settings select. | `openai/gpt-oss-120b` |
 | `configured` | Key saved | Same idea as `groq_configured`. | `bool(encrypted key)`. | `GET /settings/groq`. | `true` |
-| `models` | Model ids | Allowed model identifiers. | List from `GROQ_MODELS`. | Settings. | `["llama-3.3-70b-versatile", …]` |
-| `choices[].id` | Model id | Machine id. | Assigned in `GROQ_MODEL_OPTIONS`. | Settings. | `llama-3.1-8b-instant` |
-| `choices[].label` | Model label | Friendly model name. | Assigned. | Settings. | `Llama 3.1 8B` |
+| `models` | Model ids | Allowed model identifiers. | List from `GROQ_MODELS`. | Settings. | `["openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.6-27b"]` |
+| `choices[].id` | Model id | Machine id. | Assigned in `GROQ_MODEL_OPTIONS`. | Settings. | `openai/gpt-oss-20b` |
+| `choices[].label` | Model label | Friendly model name. | Assigned. | Settings. | `GPT-OSS 20B` |
 | `choices[].note` | Model note | Short guidance. | Assigned. | Settings. | `Faster replies` |
+| `MODEL_ALIASES` | Retired model map | Stored Llama/Gemma ids mapped to the current catalog. | Assigned in `groq.py`. | `resolve_model`. | `llama-3.3-70b-versatile` → `openai/gpt-oss-120b` |
 | `summary` (insight) | File brief | Language-model brief of one file. | Groq chat completion with the operations-desk prompt. | `document_insights.summary`; document detail; Q&A. | `Brief\nThis file is a tax invoice…` |
-| `DocumentInsight.model` | Brief model | Model that wrote the stored brief. | Assigned from the completion call. | Insight row; UI caption. | `llama-3.3-70b-versatile` |
+| `DocumentInsight.model` | Brief model | Model that wrote the stored brief. | Assigned from the completion call after `resolve_model`. | Insight row; UI caption. | `openai/gpt-oss-120b` |
 | `question` | Question | Operator question about one file. | User input; 1–4000 characters. | Q&A composer; `AskRequest.question`. | `What is the due date?` |
 | `answer` | Answer | Model reply. | Groq completion; grounded prompt. | Q&A thread; `AskResponse.answer`. | `30 August 2026.` |
 | `DocumentChatMessage.role` | Message role | `user` or `assistant`. | Assigned on insert. | Chat thread. | `user` |
 | `DocumentChatMessage.content` | Message text | Question or answer body. | Assigned. | Thread. | `What is the due date?` |
 | `MAX_CONTEXT_CHARS` | Context budget | Maximum characters sent to Groq from the file. | Assigned `24000`; clipped with a truncation notice. | `document_text.py`. | `24000` |
-| `temperature` | Sampling temperature | Groq decoding temperature. | Assigned `0.2`. | `chat_completion`. | `0.2` |
-| `FALLBACK_MODEL` | Fallback model | Model used if the chosen id is rejected. | Assigned `llama-3.1-8b-instant`. | `groq.py`. | `llama-3.1-8b-instant` |
+| `temperature` | Sampling temperature | Groq decoding temperature for brief and Q&A. | Assigned `0.2`. | `chat_completion`. | `0.2` |
+| `temperature` (quiz) | Practice temperature | Groq decoding temperature for question generation. | Assigned `0.35`. | `create_quiz`. | `0.35` |
+| `json_mode` | JSON response format | Whether Groq is asked for `response_format: json_object`. | `true` for practice generation; if rejected, same model is retried without it. | `groq.py` `chat_completion`. | `true` |
+| `FALLBACK_MODELS` | Fallback catalog | Models tried after the chosen id fails a retryable error. | Assigned `["openai/gpt-oss-20b","qwen/qwen3.6-27b"]`. Chosen id is tried first. | `groq.py` `_candidates`. | `openai/gpt-oss-20b` |
+| `DEFAULT_GROQ_MODEL` | Default model | Model used when none is stored. | Assigned `openai/gpt-oss-120b`. | `users.groq_model` default; Settings. | `openai/gpt-oss-120b` |
 | `DocumentQuiz.topics` | Practice topics | Topic names covered by the current practice set. | Groq JSON `topics`, else unique question topics. | `document_quizzes.topics`; Practice UI chips. | `["Parties","Dates"]` |
 | `DocumentQuiz.questions` | Practice questions | Stored questions plus attempts. | Groq JSON, then operator attempts appended. | `document_quizzes.questions`. | See API.md |
 | `kind` (quiz) | Question kind | `multiple_choice` or `short_answer`. | Assigned from the model output. | Practice card. | `multiple_choice` |
@@ -454,9 +464,37 @@ Web display helpers:
 | `mastery.by_topic[].score` | Topic accuracy | Latest-attempt accuracy in that topic. | `correct / attempts` among questions in the topic. | Practice summary bars. | `0.8` |
 | `mastered` | Topic mastered | Topic has attempts and score ≥ 0.8. | `attempts > 0 and score >= 0.8`. | Practice summary. | `true` |
 | `weak_topics` | Topics to drill | Topics not yet mastered. | Unanswered or score < 0.8. | “Drill weak topics”. | `["Dates"]` |
-| `count` (quiz) | Question count | How many questions to generate. | User input; 4–16, default 8. | Practice chips; `QuizGenerateRequest.count`. | `8` |
-| `focus_topics` | Focus topics | Topics to emphasize on regenerate. | User input from `weak_topics`. | Drill weak topics. | `["Dates"]` |
-| `MASTERY_THRESHOLD` | Mastery bar | Score at which a topic is mastered. | Assigned `0.8`. | `quiz.py`. | `0.8` |
+| `count` (quiz) | Question count | How many questions to generate. | User input; 4–16, default 8. Web chips 6 / 8 / 12. | Practice chips; `QuizGenerateRequest.count`. | `8` |
+| `focus_topics` | Focus topics | Topics to emphasize on regenerate. | User input from `weak_topics`; prompt includes first 8. | Drill weak topics. | `["Dates"]` |
+| `MIN_QUESTIONS` | Minimum usable questions | Parser rejects a completion with fewer usable questions. | Assigned `4`. | `parse_quiz_completion`; HTTP 502. | `4` |
+| `MAX_QUESTIONS` | Maximum questions | Schema upper bound. | Assigned `16`; `QuizGenerateRequest.count` `le=16`. | API validation. | `16` |
+| `DEFAULT_QUESTION_COUNT` | Default question count | Count when the client omits it. | Assigned `8`. | `QuizGenerateRequest`; UI. | `8` |
+| `MASTERY_THRESHOLD` | Mastery bar | Score at which a topic is mastered. | Assigned `0.8`. | `quiz.py` `compute_mastery`. | `0.8` |
+| `QuizAnswerRequest.answer` | Submitted answer | Operator’s choice text or short phrase. | User input; 1–2000 characters. | Practice card; `POST .../quiz/answers`. | `Contoso plc` |
+
+### 9.1 Practice grading formulas
+
+**Fold.** Lowercase, strip punctuation, drop articles `a` / `an` / `the`, collapse whitespace. Used for comparison only.
+
+**Multiple choice.** Resolve the given text to a choice (exact fold, letter `a`–`d`, or index). Correct when the resolved fold equals the stored answer fold.
+
+**Short answer.** Correct if any of:
+
+1. Folded given equals folded expected.
+2. One folded string contains the other, both length ≥ 3, and the shorter is at least 50% of the longer.
+3. Token overlap: \( |expected \cap given| / |expected| \ge 0.7 \) and at least one shared token.
+
+**Topic score.** Among questions in the topic that have at least one attempt:
+
+\[
+score = \frac{\text{count of those whose latest attempt is correct}}{\text{count attempted in the topic}}
+\]
+
+**Mastered.** `attempts > 0` and `score ≥ 0.8`.
+
+**Overall.** `correct_last / answered` among questions with at least one attempt; `0` if none answered.
+
+**Complete.** Every question in the set has `times_attempted > 0`.
 
 ---
 

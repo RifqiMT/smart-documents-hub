@@ -84,7 +84,7 @@ Labeled fields, entities, key-values, line items, sections, lists, unlabeled lef
 
 ## FEAT-LLM — Brief and Q&A
 
-Per-user Groq key (encrypted), model picker, file brief, grounded chat, 24k context, fallback model.
+Per-user Groq key (encrypted), model picker (GPT-OSS 120B default, GPT-OSS 20B, Qwen 3.6 27B), file brief, grounded chat, 24k context, alias map for retired Llama/Gemma ids, fallback catalog.
 
 **Benefits:** Ask “what is the due date?” without re-reading.  
 **UI:** Settings, `/app/ask`, `DocumentAi` on document detail, mobile Q&A/Settings.
@@ -96,7 +96,7 @@ Per-user Groq key (encrypted), model picker, file brief, grounded chat, 24k cont
 Generate a grounded practice set from one imported file, answer questions, and track topic mastery.
 
 **Benefits:** Master the material in training packs, contracts, and other imported files without leaving the workspace.  
-**Logic:** Groq JSON questions (4–16); answers hidden until attempted; lenient short-answer grading; topic mastered at ≥ 0.8 on the latest try.  
+**Logic:** Groq JSON questions (4–16, default 8, temperature 0.35, JSON mode); answers hidden until attempted; lenient short-answer grading (fold + overlap); topic mastered at ≥ 0.8 on the latest try.  
 **UI:** `/app/practice`, `DocumentPractice` on document detail, mobile Q&A Practice mode.
 
 ---

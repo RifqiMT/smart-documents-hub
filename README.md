@@ -1,6 +1,6 @@
 # Smart Documents Hub
 
-**Version 1.0.0** — Convert, merge, read, classify, and (optionally) question or practice inbound documents from one workspace.
+**Version 1.0.0** (plus Unreleased practice and Groq catalog) — Convert, merge, read, classify, and (optionally) question or practice inbound documents from one workspace.
 
 Smart Documents Hub is an operations workspace for the files a desk actually receives: phone photographs, scans, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, and PDF. Operators turn those files into PDFs or office/image exports, stitch ordered packets, run OCR with document-type classification, download a complete extraction JSON file, write a language-model brief, ask grounded questions about a single file, generate practice questions to master its topics, and review workspace statistics.
 
@@ -18,7 +18,7 @@ The same FastAPI service powers a **Next.js** console and an **Expo** iOS/Androi
 
 ## Product overview
 
-Inbound work still arrives as mixed attachments. Teams otherwise convert in one tool, merge in another, and re-type amounts into a spreadsheet. This product collapses that chain into queued jobs with a library, inspectable JSON, and optional Groq Q&A that is instructed not to invent facts.
+Inbound work still arrives as mixed attachments. Teams otherwise convert in one tool, merge in another, and re-type amounts into a spreadsheet. This product collapses that chain into queued jobs with a library, inspectable JSON, optional Groq Q&A that is instructed not to invent facts, and optional practice questions to master a file’s topics.
 
 **Who it is for:** document-control operators, accounts payable, KYC reviewers, field associates with a camera, operations leads watching quality, and integrators deploying the stack. Personas: [`docs/PERSONAS.md`](./docs/PERSONAS.md).
 

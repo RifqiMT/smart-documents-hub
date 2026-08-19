@@ -109,7 +109,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | FR-LLM-06 | US-LLM-03 | FEAT-LLM | `POST /documents/{id}/chat` | System prompt in `llm.py` | `test_llm.py` | Covered |
 | FR-LLM-07 | US-LLM-03 | FEAT-LLM | `AskRequest` 1–4000; history 20/50 | `schemas.py`, `llm.py` | `test_llm.py` | Covered |
 | FR-LLM-08 | US-LLM-02 | FEAT-LLM | 24k clip | `document_text.py` | TC-LLM-08 | Covered |
-| FR-LLM-09 | US-LLM-03 | FEAT-LLM | Fallback model | `groq.py` | TC-LLM-09 | Covered |
+| FR-LLM-09 | US-LLM-03 | FEAT-LLM | Fallback catalog | `resolve_model`, `FALLBACK_MODELS` in `groq.py` | `test_llm.py` | Covered |
 | FR-LLM-10 | US-LLM-01 | FEAT-CVT, FEAT-OCR | Jobs without key | Jobs routers independent of Groq | TC-LLM-10 | Covered |
 | FR-LLM-11 | US-LLM-04 | FEAT-QUIZ | `POST /documents/{id}/quiz` | `routers/llm.py` `create_quiz`, `services/quiz.py` | `test_llm.py`, `test_quiz.py` | Covered |
 | FR-LLM-12 | US-LLM-04 | FEAT-QUIZ | Hidden until revealed | `public_question` | `test_quiz.py`, `test_llm.py` | Covered |
@@ -212,6 +212,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | PM-PRF-01 | FR-STA-02, FR-JOB-01 | `duration_ms` |
 | KR2.x | FR-OCR-03–06, G-4, G-5 | Tests + gold set (eval) |
 | KR3.x | FR-LLM-06, G-6 | Prompt + `test_llm.py` + eval set |
+| KR6.x / PM-EXT-09–12 | FR-LLM-11–14, US-LLM-04 | `document_quizzes`, `compute_mastery` |
 | KR4.x | FR-OPS-*, G-8 | README, Compose, docs |
 | KR5.x | FR-MOB-*, US-MOB-01 | Expo app |
 
