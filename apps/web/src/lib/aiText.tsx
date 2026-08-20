@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /** Parse operations-desk briefs and answers into headings, paragraphs, and lists. */
 
-export type TextBlock =
+type TextBlock =
   | { type: "heading"; text: string }
   | { type: "paragraph"; text: string }
   | { type: "list"; ordered: boolean; items: string[] };
@@ -17,7 +17,7 @@ export const QUESTION_STARTERS = [
   "What does this file require someone to do?",
 ];
 
-export function parseAiText(raw: string): TextBlock[] {
+function parseAiText(raw: string): TextBlock[] {
   const lines = (raw || "").replace(/\r\n/g, "\n").trim().split("\n");
   const blocks: TextBlock[] = [];
   let paragraph: string[] = [];

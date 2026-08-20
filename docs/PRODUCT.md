@@ -102,7 +102,7 @@ Select at least two sources, set order, and produce one merged PDF. Consecutive 
 Run OCR on any accepted file. Native PDF text is preferred when it is usable. The pipeline then:
 
 1. Cleans and stitches OCR lines.
-2. Scores twelve categories.
+2. Scores twelve categories using **per-type evidence confirmed against gold examples** (a mention of a type is not enough; unmatched files stay `other`).
 3. Extracts fields, entities, key-value pairs, and line items.
 4. Builds `smartdocs.extraction.v2` JSON.
 5. Computes completeness from token coverage of captured structure versus recognized text.
@@ -121,11 +121,11 @@ The language model receives detected type, labeled fields, and clipped plain tex
 
 ### 4.5 Library
 
-List documents, open a detail page (web), download originals and outputs, delete a document (and its OCR, brief, chat, and practice set), and see whether OCR exists (`has_ocr`).
+List documents (active library only), filter by search / kind / format / type / OCR, open a detail page (web) or Library tab (mobile), **view originals in the workspace** (PDF, images including HEIC/TIFF, Office, CSV, and text), download originals and outputs, **soft-delete** one or many files (blob and preview cache removed; metadata and OCR retained for statistics), see whether OCR exists (`has_ocr`), and the classified document type (`ocr_category`).
 
 ### 4.6 Statistics
 
-Workspace-scoped overview: document count, PDF count, OCR job count, storage bytes, average OCR confidence, average completeness, average processing time, languages, file types, per-category stats, fourteen-day timeline, top fields, and confidence buckets.
+Workspace-scoped overview with a **scope** of `existing` (default), `deleted`, or `all`: document count, PDF count, OCR job count, storage bytes, average OCR confidence, completeness, and processing time; languages, file types, per-category stats; fourteen-day timeline; top fields and entity types; confidence buckets; job pipeline (volume, success rate, timing by type); library composition (OCR coverage, kinds, pages); OCR text volume; and language-model engagement (briefs, Q&A, practice sets).
 
 ### 4.7 Account and settings
 
@@ -135,7 +135,7 @@ Register (email, name, password ≥ 8 characters), sign in, inspect `/auth/me`, 
 
 ## 5. Document types the product understands
 
-Classification is rule-based (keywords, patterns, length, presence of email/phone), not a trained neural classifier. Categories:
+Classification is rule-based: **per-type evidence** plus a **versioned gold-example signature** (`exemplars.py`). Weak keyword hits that do not resemble those examples are dropped. It is not a trained neural classifier. Categories:
 
 | Category (`DocumentCategory`) | Typical evidence |
 | --- | --- |
@@ -164,7 +164,7 @@ See [User personas](./PERSONAS.md). In short:
 - **Luis, accounts-payable specialist** — invoices, receipts, line items, totals.
 - **Priya, KYC reviewer** — passports, ID cards, completeness, JSON export.
 - **Noah, field associate** — mobile camera capture and convert/OCR on the go.
-- **Helen, operations lead** — statistics, confidence buckets, activity.
+- **Helen, operations lead** — statistics (including Existing / Deleted / All), confidence buckets, pipeline, activity.
 - **Jordan, workspace admin / integrator** — API, Docker, keys, CORS.
 
 ---
@@ -179,7 +179,7 @@ Detailed stories are in [User stories](./USER_STORIES.md).
 4. **Build a packet** — upload three files → order → Merge → download merged PDF.
 5. **Read an invoice** — OCR → category Invoice → labeled Vendor / Invoice number / Total → download JSON.
 6. **Ask a question** — save Groq key → open file → Write a brief → ask “When is this due?”
-7. **Review the desk** — Statistics → 14-day activity and confidence mix.
+7. **Review the desk** — Statistics → Existing / Deleted / All, 14-day activity, pipeline success, and confidence mix.
 
 ---
 
@@ -194,14 +194,17 @@ flowchart TD
   C -->|OCR| F[Native PDF text or raster OCR]
   D --> G[Output Document]
   E --> G
-  F --> H[Classify and extract]
+  G --> H[Classify and extract]
+  F --> H
   H --> I[OcrResult + extraction JSON]
   G --> J[Library / download]
   I --> J
   I --> K[Optional Groq brief, Q&A, practice]
-  B --> L[Statistics aggregates]
+  B --> L[Statistics by scope]
   G --> L
   I --> L
+  J -->|soft delete| M[deleted_at + blob removed]
+  M --> L
 ```
 
 Jobs start as `queued`, move to `processing`, then `completed` or `failed`. When `WORKER_QUEUE=true` and Redis is reachable, the API pushes `{job_id}` onto `smartdocs:jobs` and the worker process runs `process_job`. Otherwise the API processes the job in-request. Web and mobile poll `/jobs/{id}` for up to ninety seconds.
@@ -229,8 +232,8 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | --- | --- | --- |
 | API | FastAPI, Python 3.9+ (3.12 in Docker) | HTTP, jobs, extraction, stats, Groq proxy |
 | Worker | Redis list `smartdocs:jobs` + `python -m app.worker` | Convert and OCR off the request thread |
-| Data | SQLite local / PostgreSQL 16 Docker | Users, documents, jobs, OCR, insights, chat |
-| Files | Local disk (`STORAGE_DIR`) | Object-key layout `{user_id}/originals|outputs|tmp/` |
+| Data | SQLite local / PostgreSQL 16 Docker | Users, documents (soft delete), jobs, OCR, insights, chat, quizzes |
+| Files | Local disk (`STORAGE_DIR`) | Object-key layout `{user_id}/originals|outputs|previews|tmp/` |
 | Web | Next.js 15, React 19, Tailwind | Operator console |
 | Mobile | Expo 52, React Native 0.76, Expo Router | iOS/Android client |
 | OCR | Tesseract when present; RapidOCR (ONNX) otherwise; `pdf-text` for native PDFs | Text capture |
@@ -282,7 +285,7 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 
 ### Mobile tabs
 
-Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Stats, Settings.
+Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Library, Stats, Settings.
 
 ---
 

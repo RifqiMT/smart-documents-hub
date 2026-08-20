@@ -28,50 +28,64 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-        <p className="text-xs uppercase tracking-[0.28em] text-stamp">Smart Documents Hub</p>
-        <h1 className="mt-3 font-serif text-4xl">Sign in</h1>
-        <p className="mt-2 text-sm text-ink/70">Demo account is prefilled. Change it after first login in production.</p>
-        <form onSubmit={onSubmit} className="mt-8 space-y-4 border border-ink/15 bg-white p-6">
-          <label className="block text-sm">
-            Email
-            <input
-              className="mt-1 w-full border border-rule bg-paper/60 px-3 py-2 outline-none focus:border-ink"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              required
-            />
-          </label>
-          <label className="block text-sm">
-            Password
-            <input
-              className="mt-1 w-full border border-rule bg-paper/60 px-3 py-2 outline-none focus:border-ink"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              required
-            />
-          </label>
-          {error ? <p className="text-sm text-stamp">{error}</p> : null}
-          <button
-            disabled={busy}
-            className="w-full bg-ink px-4 py-2.5 text-sm font-medium text-paper disabled:opacity-60"
-          >
-            {busy ? "Signing in…" : "Enter the hub"}
-          </button>
-        </form>
-        <p className="mt-4 text-sm">
-          No account?{" "}
-          <Link href="/register" className="underline">
-            Create one
+    <main className="min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_min(28rem,40vw)]">
+      <section className="hidden flex-col justify-between px-10 py-10 lg:flex xl:px-16">
+          <p className="text-xs uppercase tracking-[0.28em]">Smart Documents Hub</p>
+          <div>
+            <p className="kicker">Workspace access</p>
+            <h1 className="mt-3 max-w-md text-5xl font-extrabold leading-[1.08] tracking-tight">
+              Sign in and keep processing from the same desk.
+            </h1>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink/65">
+              Convert, merge, extract, and ask about files without leaving this workspace.
+            </p>
+          </div>
+          <p className="text-xs text-ink/45">Demo account is prefilled for evaluation.</p>
+        </section>
+        <section className="flex min-h-screen flex-col justify-center px-5 py-10 sm:px-8">
+          <p className="kicker lg:hidden">Smart Documents Hub</p>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight">Sign in</h2>
+          <p className="mt-2 text-sm text-ink/70">Demo account is prefilled. Change it after first login in production.</p>
+          <form onSubmit={onSubmit} className="card mt-8 space-y-4 p-6">
+            <p className="card-kicker">Credentials</p>
+            <p className="text-lg font-bold tracking-tight">Sign in to the desk</p>
+            <label className="block text-sm">
+              Email
+              <input
+                className="field"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                autoComplete="email"
+                required
+              />
+            </label>
+            <label className="block text-sm">
+              Password
+              <input
+                className="field"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            {error ? <p className="text-sm text-stamp">{error}</p> : null}
+            <button disabled={busy} className="btn-ink w-full">
+              {busy ? "Signing in…" : "Enter the hub"}
+            </button>
+          </form>
+          <p className="mt-4 text-sm">
+            No account?{" "}
+            <Link href="/register" className="underline underline-offset-4">
+              Create one
+            </Link>
+          </p>
+          <Link href="/" className="mt-8 text-sm text-ink/60 hover:text-ink">
+            Back to overview
           </Link>
-        </p>
-        <Link href="/" className="mt-8 text-sm text-ink/60">
-          Back to overview
-        </Link>
-      </div>
+        </section>
     </main>
   );
 }

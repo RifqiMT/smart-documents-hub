@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -15,6 +17,13 @@ router = APIRouter(prefix="/stats", tags=["stats"])
 
 
 @router.get("/overview", response_model=StatsOverview)
-def overview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def overview(
+    scope: Literal["existing", "deleted", "all"] = Query(
+        default="existing",
+        description="Limit metrics to active documents, soft-deleted documents, or both.",
+    ),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     """Volume, quality, mix, top fields, confidence buckets, and a fourteen-day timeline."""
-    return build_overview(db, user.id)
+    return build_overview(db, user.id, scope=scope)

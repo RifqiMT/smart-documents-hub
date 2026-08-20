@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { DocumentList, Uploader } from "../Uploader";
+import { useMemo, useState } from "react";
+import { Layers } from "lucide-react";
+import { Uploader } from "../Uploader";
+import { Alert, BusyOverlay, Card, FeatureSection, JobResultCard, PageHeader } from "@/components/ui";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { PreviewButton } from "@/components/DocumentViewer";
+import { MergePacketBuilder, MergePacketSummary } from "@/components/MergePacketBuilder";
 import { api, downloadDocument, type Document, type Job } from "@/lib/api";
 
 export default function MergePage() {
+  const confirm = useConfirm();
   const [docs, setDocs] = useState<Document[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [job, setJob] = useState<Job | null>(null);
@@ -13,11 +19,27 @@ export default function MergePage() {
 
   function onUploaded(incoming: Document[]) {
     setDocs((prev) => [...prev, ...incoming]);
-    setOrder((prev) => [...prev, ...incoming.map((d) => d.id)]);
+    setOrder((prev) => [...prev, ...incoming.map((doc) => doc.id)]);
+    setJob(null);
   }
 
-  function toggle(id: string) {
-    setOrder((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  async function remove(id: string) {
+    const doc = docs.find((item) => item.id === id);
+    const name = doc?.original_filename || "this file";
+    const ok = await confirm({
+      title: "Remove from packet",
+      confirmLabel: "Remove file",
+      tone: "neutral",
+      message: (
+        <>
+          Remove <span className="font-semibold text-ink">{name}</span> from the stitch order?
+        </>
+      ),
+    });
+    if (!ok) return;
+    setDocs((prev) => prev.filter((doc) => doc.id !== id));
+    setOrder((prev) => prev.filter((item) => item !== id));
+    setJob(null);
   }
 
   function move(id: string, dir: -1 | 1) {
@@ -29,6 +51,17 @@ export default function MergePage() {
       [copy[index], copy[next]] = [copy[next], copy[index]];
       return copy;
     });
+    setJob(null);
+  }
+
+  function reorder(fromIndex: number, toIndex: number) {
+    setOrder((prev) => {
+      const copy = [...prev];
+      const [item] = copy.splice(fromIndex, 1);
+      copy.splice(toIndex, 0, item);
+      return copy;
+    });
+    setJob(null);
   }
 
   async function merge() {
@@ -44,57 +77,99 @@ export default function MergePage() {
     }
   }
 
-  const orderedDocs = order
-    .map((id) => docs.find((doc) => doc.id === id))
-    .filter((doc): doc is Document => Boolean(doc));
+  const totalBytes = useMemo(
+    () =>
+      order.reduce((sum, id) => {
+        const doc = docs.find((item) => item.id === id);
+        return sum + (doc?.size_bytes || 0);
+      }, 0),
+    [docs, order]
+  );
+
+  const ready = order.length >= 2;
+  const hasPacket = order.length > 0;
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Merge to PDF</h1>
-      <p className="mt-2 max-w-2xl text-ink/70">
-        Combine Word, PNG, JPG and other supported files in order. Each source is converted, then
-        stitched into one PDF.
-      </p>
-      <div className="mt-8">
-        <Uploader label="Add files to the packet" onUploaded={onUploaded} />
-      </div>
-      <DocumentList documents={docs} selected={order} onToggle={toggle} />
-      {orderedDocs.length > 0 ? (
-        <ol className="mt-6 border border-ink/10 bg-white">
-          {orderedDocs.map((doc, index) => (
-            <li key={doc.id} className="flex items-center justify-between border-t border-rule px-4 py-2 text-sm first:border-t-0">
-              <span>
-                {index + 1}. {doc.original_filename}
-              </span>
-              <span className="flex gap-2">
-                <button onClick={() => move(doc.id, -1)} className="text-xs uppercase tracking-widest">
-                  Up
-                </button>
-                <button onClick={() => move(doc.id, 1)} className="text-xs uppercase tracking-widest">
-                  Down
-                </button>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      <button
-        onClick={merge}
-        disabled={busy || order.length < 2}
-        className="mt-6 bg-stamp px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50"
-      >
-        {busy ? "Merging…" : "Merge to PDF"}
-      </button>
-      {error ? <p className="mt-3 text-sm text-stamp">{error}</p> : null}
-      {job?.output_document_id ? (
-        <button
-          className="ml-3 mt-6 border border-ink px-4 py-2 text-sm"
-          onClick={() => downloadDocument(job.output_document_id!, "merged.pdf")}
-        >
-          Download merged PDF
-        </button>
-      ) : null}
-      {job?.status === "failed" ? <p className="mt-3 text-stamp">{job.error_message}</p> : null}
+      <PageHeader
+        kicker="Merge"
+        title="Merge to PDF"
+        description="Build one stitched PDF packet in the order you choose. Outputs are classified automatically for Q&A and Practice."
+        icon={Layers}
+        highlights={["Drag to reorder", "Word & PDF", "Images", "One download"]}
+        steps={["Upload sources", "Set stitch order", "Download packet"]}
+      />
+      <FeatureSection className="desk" delay={1}>
+        <div className="desk-main">
+          <Card flush kicker="Packet" title="Stitch order" description="Every file you upload joins the packet below. Drag rows or use arrows to reorder.">
+            <div className="border-b border-rule/80 bg-paper/35 px-4 py-4 sm:px-5">
+              <Uploader
+                label={hasPacket ? "Add more files" : "Upload files to merge"}
+                compact={hasPacket}
+                onUploaded={onUploaded}
+              />
+            </div>
+            <MergePacketBuilder
+              documents={docs}
+              order={order}
+              onReorder={reorder}
+              onMove={move}
+              onRemove={(id) => void remove(id)}
+            />
+          </Card>
+        </div>
+
+        <aside className="file-rail panel-stack">
+          <Card
+            kicker="Ready"
+            title={ready ? "Merge packet" : "Need more files"}
+            description={
+              ready
+                ? `${order.length} sources will become one PDF in the order shown.`
+                : hasPacket
+                  ? "Add at least one more file to stitch a packet."
+                  : "Upload two or more supported files to begin."
+            }
+            footer={
+              <button onClick={merge} disabled={busy || !ready} className="btn-stamp w-full">
+                {busy ? "Stitching…" : ready ? `Merge ${order.length} files to PDF` : "Merge to PDF"}
+              </button>
+            }
+          >
+            <MergePacketSummary count={order.length} totalBytes={totalBytes} />
+            <Alert>{error}</Alert>
+            {busy ? <BusyOverlay label="Stitching your packet…" /> : null}
+            {!job && !busy && ready ? (
+              <p className="text-sm leading-relaxed text-ink/55">
+                The merged PDF appears here when stitching finishes. You can view it in the workspace or download a copy.
+              </p>
+            ) : null}
+          </Card>
+
+          {job ? (
+            <JobResultCard
+              job={job}
+              description={job.status === "failed" ? job.error_message : "Your stitched PDF is ready."}
+              footer={
+                job.output_document_id ? (
+                  <div className="flex flex-wrap gap-2">
+                    <PreviewButton
+                      document={{ id: job.output_document_id, original_filename: "merged.pdf", extension: ".pdf" }}
+                      className="btn-ink"
+                    />
+                    <button
+                      className="btn-ghost"
+                      onClick={() => downloadDocument(job.output_document_id!, "merged.pdf")}
+                    >
+                      Download
+                    </button>
+                  </div>
+                ) : null
+              }
+            />
+          ) : null}
+        </aside>
+      </FeatureSection>
     </div>
   );
 }

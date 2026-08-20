@@ -5,14 +5,14 @@ from __future__ import annotations
 import io
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from PIL import Image, ImageOps
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import inch, mm
+from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
     Frame,
@@ -40,7 +40,6 @@ from .fonts import page_fonts
 
 
 A4_W, A4_H = A4
-CONTENT_MARGIN = 18
 
 
 def _escape(text: str) -> str:
@@ -567,7 +566,6 @@ def _excel_table(grid: List[List[str]], cell_style, header_style, pagesize) -> T
 
 def pptx_to_pdf(source: Path, dest: Path) -> None:
     from pptx import Presentation
-    from pptx.enum.shapes import MSO_SHAPE_TYPE
 
     prs = Presentation(str(source))
     slide_w = float(prs.slide_width.pt)

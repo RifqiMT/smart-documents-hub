@@ -440,7 +440,7 @@ def _document_context(db: Session, doc: Document) -> str:
     if not text.strip():
         raise HTTPException(
             status_code=400,
-            detail="This file has no readable text yet. Run OCR first, then try again.",
+            detail="This file has no readable text yet. Convert or merge it to PDF, run OCR, or upload a text-based original.",
         )
     extras = []
     if ocr:
@@ -453,6 +453,6 @@ def _document_context(db: Session, doc: Document) -> str:
 
 def _owned_document(db: Session, user_id: str, document_id: str) -> Document:
     doc = db.get(Document, document_id)
-    if doc is None or doc.user_id != user_id:
+    if doc is None or doc.user_id != user_id or doc.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Document not found")
     return doc

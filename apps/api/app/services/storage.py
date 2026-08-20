@@ -19,15 +19,6 @@ class LocalStorage:
         path.write_bytes(data)
         return key
 
-    def save_file(self, key: str, source: Path) -> str:
-        path = self._path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(source.read_bytes())
-        return key
-
-    def read_bytes(self, key: str) -> bytes:
-        return self._path(key).read_bytes()
-
     def path_for(self, key: str) -> Path:
         return self._path(key)
 
@@ -35,9 +26,6 @@ class LocalStorage:
         path = self._path(key)
         if path.exists():
             path.unlink()
-
-    def exists(self, key: str) -> bool:
-        return self._path(key).exists()
 
     def _path(self, key: str) -> Path:
         clean = key.lstrip("/").replace("..", "")

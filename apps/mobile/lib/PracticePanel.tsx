@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { api, type DocumentQuiz, type QuizQuestion } from "./api";
+import { fonts } from "./theme";
+import { Button, Card, CardBody, CardHeader } from "./ui";
 
 export function PracticePanel({
   documentId,
@@ -108,27 +110,23 @@ export function PracticePanel({
   }
 
   return (
-    <View style={{ marginTop: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "#D6CBB8" }}>
-      <View style={{ padding: 14, borderBottomWidth: 1, borderBottomColor: "#D6CBB8" }}>
-        <Text style={{ fontSize: 11, color: "#8A8175", letterSpacing: 1.5, textTransform: "uppercase" }}>
-          Practice set
-        </Text>
-        <Text style={{ marginTop: 4, color: "#5C564E", lineHeight: 20 }}>
-          {quiz
+    <Card style={{ marginTop: 16 }}>
+      <CardHeader
+        kicker="Practice set"
+        title="Master this file"
+        description={
+          quiz
             ? `${quiz.mastery.answered} of ${quiz.mastery.total} answered · ${quiz.mastery.correct_last} correct on the latest try`
-            : "Generate questions from this file, then answer them until the topics stick."}
-        </Text>
-      </View>
-      <View style={{ padding: 14 }}>
-        <Pressable
+            : "Generate questions from this file, then answer them until the topics stick."
+        }
+      />
+      <CardBody>
+        <Button
+          label={busy === "generate" ? "Writing questions…" : quiz ? "New questions" : "Generate questions"}
+          tone="ink"
           onPress={() => void generate()}
           disabled={busy !== "" || !ready || !documentId}
-          style={{ backgroundColor: "#221e1a", padding: 12, opacity: !ready || !documentId ? 0.5 : 1 }}
-        >
-          <Text style={{ color: "#EFE7D9", textAlign: "center" }}>
-            {busy === "generate" ? "Writing questions…" : quiz ? "New questions" : "Generate questions"}
-          </Text>
-        </Pressable>
+        />
 
         {busy === "generate" || busy === "load" ? (
           <Text style={{ marginTop: 14, color: "#8A8175", lineHeight: 22 }}>
@@ -160,8 +158,8 @@ export function PracticePanel({
             onNext={goNext}
           />
         ) : null}
-      </View>
-    </View>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -195,7 +193,7 @@ function QuestionBlock({
         Question {index + 1} of {total}
         {question.topic ? ` · ${question.topic}` : ""}
       </Text>
-      <Text style={{ marginTop: 8, fontFamily: "Georgia", fontSize: 20, lineHeight: 28 }}>{question.prompt}</Text>
+      <Text style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 }}>{question.prompt}</Text>
       {question.kind === "multiple_choice" ? (
         <View style={{ marginTop: 14, gap: 8 }}>
           {question.choices.map((choice) => {
@@ -296,7 +294,7 @@ function MasteryBlock({
 }) {
   return (
     <View style={{ marginTop: 16 }}>
-      <Text style={{ fontFamily: "Georgia", fontSize: 22 }}>Set complete</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 22 }}>Set complete</Text>
       <Text style={{ marginTop: 8, color: "#5C564E", lineHeight: 22 }}>
         {quiz.mastery.correct_last} of {quiz.mastery.total} correct on the latest try. Topics at 80% or above are
         marked mastered.

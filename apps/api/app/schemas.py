@@ -63,8 +63,32 @@ class DocumentOut(BaseModel):
     page_count: Optional[int] = Field(default=None, description="PDF page count when known.")
     created_at: datetime = Field(description="Row created timestamp.")
     has_ocr: bool = Field(default=False, description="True when an OcrResult exists for this document.")
+    ocr_category: Optional[str] = Field(
+        default=None,
+        description="Heuristic document type from OCR (DocumentCategory value), null until OCR has run.",
+    )
 
     model_config = {"from_attributes": True}
+
+
+class DocumentTextOut(BaseModel):
+    """Native text extracted from the stored file for in-app preview. Does not run OCR."""
+
+    document_id: str = Field(description="Document UUID.")
+    text: str = Field(description="Extracted plain text, empty when the format has no native text.")
+    available: bool = Field(description="True when at least one character of native text was extracted.")
+
+
+class BulkDeleteRequest(BaseModel):
+    """Soft-delete one or more owned documents from the library."""
+
+    document_ids: List[str] = Field(min_length=1, description="Owned document UUIDs to soft-delete.")
+
+
+class BulkDeleteOut(BaseModel):
+    """How many documents were removed."""
+
+    deleted: int = Field(description="Number of documents soft-deleted.")
 
 
 class ConvertRequest(BaseModel):
@@ -106,7 +130,10 @@ class JobOut(BaseModel):
         default=None,
         description="Output document UUID for convert/merge. Null for OCR.",
     )
-    ocr_result_id: Optional[str] = Field(default=None, description="OcrResult UUID when type is ocr and the job completed.")
+    ocr_result_id: Optional[str] = Field(
+        default=None,
+        description="OcrResult UUID when the job completed with classification (OCR, or convert/merge output).",
+    )
     error_message: Optional[str] = Field(default=None, description="Failure reason when status is failed.")
     meta: Dict[str, Any] = Field(
         default_factory=dict,
@@ -172,12 +199,77 @@ class TimelinePoint(BaseModel):
     ocr_jobs: int = Field(description="OCR jobs created that day.")
 
 
+class JobStats(BaseModel):
+    """Convert, merge, and OCR job volume with success and timing."""
+
+    total: int = Field(description="All jobs in the workspace.")
+    convert: int = Field(description="Jobs of type convert.")
+    merge: int = Field(description="Jobs of type merge.")
+    ocr: int = Field(description="Jobs of type ocr.")
+    completed: int = Field(description="Jobs with status completed.")
+    failed: int = Field(description="Jobs with status failed.")
+    queued: int = Field(description="Jobs with status queued.")
+    processing: int = Field(description="Jobs with status processing.")
+    success_rate: float = Field(description="completed / (completed + failed), or 0 when none finished.")
+    avg_convert_ms: float = Field(description="Mean duration for completed convert jobs with timing.")
+    avg_merge_ms: float = Field(description="Mean duration for completed merge jobs with timing.")
+    avg_ocr_ms: float = Field(description="Mean duration for completed OCR jobs with timing.")
+
+
+class LibraryStats(BaseModel):
+    """Library composition beyond raw file counts."""
+
+    with_ocr: int = Field(description="Documents that have a stored OCR result.")
+    ocr_coverage: float = Field(description="with_ocr / total_documents, or 0 when empty.")
+    avg_size_bytes: float = Field(description="Mean document size_bytes.")
+    total_pages: int = Field(description="Sum of OCR page_count plus page_count on non-OCR documents.")
+    kinds: Dict[str, int] = Field(description="Histogram of DocumentKind values.")
+
+
+class OcrVolumeStats(BaseModel):
+    """Aggregate text volume from OCR results."""
+
+    total_words: int = Field(description="Sum of OcrResult.word_count.")
+    total_chars: int = Field(description="Sum of OcrResult.char_count.")
+    avg_words: float = Field(description="Mean word_count per OCR result.")
+    avg_pages: float = Field(description="Mean page_count per OCR result.")
+    avg_category_confidence: float = Field(description="Mean category_confidence across OCR results.")
+
+
+class EngagementStats(BaseModel):
+    """Language-model features used on documents in this workspace."""
+
+    documents_with_brief: int = Field(description="Documents with a stored brief (DocumentInsight).")
+    documents_with_chat: int = Field(description="Distinct documents with at least one Q&A message.")
+    documents_with_quiz: int = Field(description="Documents with a generated practice set.")
+    chat_messages: int = Field(description="Total Q&A messages across all documents.")
+
+
+class EntityTypeStat(BaseModel):
+    """How often an entity type appears across OCR extractions."""
+
+    type: str = Field(description="Entity type, for example amount or email.")
+    count: int = Field(description="Occurrences summed across all OCR results.")
+
+
+class StatsScopeCounts(BaseModel):
+    """Document counts available for each statistics scope toggle."""
+
+    existing: int = Field(description="Active documents (not soft-deleted).")
+    deleted: int = Field(
+        description="Soft-deleted documents plus hard-removed document ids still referenced by jobs.",
+    )
+    all: int = Field(description="existing + deleted (including orphan references).")
+
+
 class StatsOverview(BaseModel):
     """Workspace-scoped operational metrics for the authenticated operator."""
 
-    total_documents: int = Field(description="Count of document rows.")
+    scope: str = Field(description="Active filter: existing, deleted, or all.")
+    scope_counts: StatsScopeCounts = Field(description="Document counts for each scope option.")
+    total_documents: int = Field(description="Count of document rows in the active scope.")
     total_pdfs: int = Field(description="Documents whose extension is .pdf or whose MIME type ends with pdf.")
-    total_ocr_jobs: int = Field(description="Jobs of type ocr.")
+    total_ocr_jobs: int = Field(description="Jobs of type ocr in the active scope.")
     total_storage_bytes: int = Field(description="Sum of document size_bytes.")
     avg_ocr_confidence: float = Field(description="Mean OcrResult.confidence, or 0 if none.")
     avg_completeness: float = Field(description="Mean OcrResult.completeness, or 0 if none.")
@@ -189,6 +281,13 @@ class StatsOverview(BaseModel):
     top_fields: List[Dict[str, Any]] = Field(description="Top twelve machine field keys by occurrence, each {field, count}.")
     confidence_buckets: Dict[str, int] = Field(
         description="OCR confidence mix: high (>=0.8), medium (>=0.5), low (otherwise).",
+    )
+    jobs: JobStats = Field(description="Job pipeline volume, success, and timing by type.")
+    library: LibraryStats = Field(description="Library composition and OCR coverage.")
+    ocr_volume: OcrVolumeStats = Field(description="Extracted text volume from OCR.")
+    engagement: EngagementStats = Field(description="Brief, Q&A, and practice adoption.")
+    top_entity_types: List[EntityTypeStat] = Field(
+        description="Top ten entity types by occurrence across OCR results.",
     )
 
 

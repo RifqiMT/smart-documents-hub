@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { DocumentList, Uploader } from "../Uploader";
+import { FileOutput } from "lucide-react";
+import { Alert, BusyOverlay, Card, FeatureSection, JobResultCard, PageHeader } from "@/components/ui";
+import { PreviewButton } from "@/components/DocumentViewer";
+import { StepLabel } from "@/components/files";
 import { api, downloadDocument, type Document, type Job } from "@/lib/api";
 
 const TARGETS = [
@@ -49,63 +53,87 @@ export default function ConvertPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Convert documents</h1>
-      <p className="mt-2 max-w-2xl text-ink/70">
-        Turn images and office files into PDF, or export PDF files to Word, text, HTML, Excel,
-        PowerPoint, PNG, or JPEG. Multiple sources are combined first, then written to the format
-        you pick.
-      </p>
-      <div className="mt-8">
-        <Uploader label="Add source files" onUploaded={onUploaded} />
-      </div>
-      <DocumentList
-        documents={docs}
-        selected={selected}
-        onToggle={(id: string) =>
-          setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
-        }
+      <PageHeader
+        kicker="Convert"
+        title="Convert documents"
+        description="Turn images and office files into PDF, or export PDFs to Word, text, HTML, Excel, PowerPoint, PNG, or JPEG. Outputs are classified automatically so they are ready for Q&A and Practice."
+        icon={FileOutput}
+        highlights={["PDF", "Word & Excel", "PNG & JPEG", "Multi-source"]}
+        steps={["Add source files", "Pick output format", "Download or view"]}
       />
-      <fieldset className="mt-8">
-        <legend className="text-sm uppercase tracking-[0.2em] text-ink/50">Output format</legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {TARGETS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTarget(item.id)}
-              className={
-                target === item.id
-                  ? "bg-ink px-3 py-1.5 text-sm text-paper"
-                  : "border border-ink px-3 py-1.5 text-sm"
+      <FeatureSection className="desk" delay={1}>
+        <div className="desk-main">
+          <StepLabel n={1} label="Files" />
+          <div className="mt-2">
+            <Uploader label="Add source files" onUploaded={onUploaded} />
+            <DocumentList
+              documents={docs}
+              selected={selected}
+              onToggle={(id: string) =>
+                setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+              }
+            />
+          </div>
+        </div>
+        <aside className="file-rail panel-stack">
+          <StepLabel n={2} label="Format" />
+          <Card
+            kicker="Output"
+            title="Choose format"
+            description="Pick a target, then convert the selected files."
+            footer={
+              <button onClick={convert} disabled={busy || !selected.length} className="btn-stamp w-full">
+                {busy ? "Converting…" : `Convert to ${TARGETS.find((item) => item.id === target)?.label}`}
+              </button>
+            }
+          >
+            <fieldset>
+              <legend className="sr-only">Output format</legend>
+              <div className="format-grid">
+                {TARGETS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTarget(item.id)}
+                    className={`${target === item.id ? "chip-on" : "chip-off"} py-2.5`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <Alert>{error}</Alert>
+            {busy ? <BusyOverlay label="Converting your files…" /> : null}
+          </Card>
+          {job ? (
+            <JobResultCard
+              job={job}
+              footer={
+                job.output_document_id ? (
+                  <div className="flex flex-wrap gap-2">
+                    <PreviewButton
+                      document={{
+                        id: job.output_document_id,
+                        original_filename: outputName,
+                        extension: `.${target === "jpeg" ? "jpg" : target}`,
+                      }}
+                      className="btn-ink"
+                    />
+                    <button
+                      className="btn-ghost"
+                      onClick={() => downloadDocument(job.output_document_id!, outputName)}
+                    >
+                      Download
+                    </button>
+                  </div>
+                ) : null
               }
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <button
-        onClick={convert}
-        disabled={busy || !selected.length}
-        className="mt-6 bg-stamp px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50"
-      >
-        {busy ? "Converting…" : `Convert selected to ${TARGETS.find((item) => item.id === target)?.label}`}
-      </button>
-      {error ? <p className="mt-3 text-sm text-stamp">{error}</p> : null}
-      {job ? (
-        <div className="mt-8 border border-ink/10 bg-white p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-ink/50">Job {job.status}</p>
-          {job.status === "failed" ? <p className="mt-2 text-stamp">{job.error_message}</p> : null}
-          {job.output_document_id ? (
-            <button
-              className="mt-4 border border-ink px-4 py-2 text-sm"
-              onClick={() => downloadDocument(job.output_document_id!, outputName)}
-            >
-              Download {outputName}
-            </button>
+              {job.status === "failed" ? null : <p className="text-sm text-ink/65">{outputName}</p>}
+            </JobResultCard>
           ) : null}
-        </div>
-      ) : null}
+        </aside>
+      </FeatureSection>
     </div>
   );
 }

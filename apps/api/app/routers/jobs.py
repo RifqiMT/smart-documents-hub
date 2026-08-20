@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -32,7 +32,8 @@ def get_job(job_id: str, user: User = Depends(get_current_user), db: Session = D
 
 @router.post("/convert", response_model=JobOut)
 def convert(payload: ConvertRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Convert owned documents to the chosen target (default PDF). Multiple sources are merged first."""
+    """Convert owned documents to the chosen target (default PDF). Multiple sources are merged first.
+    The output document is read, classified, and stored like an OCR result so Q&A and Practice can use it."""
     job = Job(
         user_id=user.id,
         type=JobType.CONVERT,
@@ -47,7 +48,8 @@ def convert(payload: ConvertRequest, user: User = Depends(get_current_user), db:
 
 @router.post("/merge", response_model=JobOut)
 def merge(payload: MergeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Merge at least two owned documents into one PDF, preserving document_ids order."""
+    """Merge at least two owned documents into one PDF, preserving document_ids order.
+    The merged output is read, classified, and stored like an OCR result so Q&A and Practice can use it."""
     job = Job(
         user_id=user.id,
         type=JobType.MERGE,

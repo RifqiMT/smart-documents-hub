@@ -130,14 +130,15 @@ Tests live in `apps/api/tests/`.
 
 SQLAlchemy 2.0 mappings. SQLite uses `check_same_thread=False`. PostgreSQL uses `pool_pre_ping`, `pool_size=10`, `max_overflow=20`.
 
-Tables: `users`, `documents`, `jobs`, `ocr_results`, `document_insights`, `document_chat_messages`. See [Data model](./DATA_MODEL.md).
+Tables: `users`, `documents` (including `deleted_at`), `jobs`, `ocr_results`, `document_insights`, `document_chat_messages`, `document_quizzes`. See [Data model](./DATA_MODEL.md).
 
 Startup:
 
 1. `Base.metadata.create_all`
 2. `ensure_extracted_column` on `ocr_results`
 3. `ensure_user_llm_columns` on `users`
-4. Optional `seed_demo_user`
+4. `ensure_document_deleted_at_column` on `documents`
+5. Optional `seed_demo_user`
 
 There is no Alembic in 1.0.0. Additive columns are the migration strategy.
 
@@ -149,6 +150,7 @@ There is no Alembic in 1.0.0. Additive columns are the migration strategy.
 | --- | --- |
 | `{user_id}/originals/{document_id}{ext}` | Uploads |
 | `{user_id}/outputs/{job_id}{ext}` | Convert/merge outputs |
+| `{user_id}/previews/{document_id}.pdf` | Cached Office PDF for in-app view |
 | `{user_id}/tmp/...` | Ephemeral merge/convert PDFs (deleted after job) |
 
 `path_for` strips leading `/` and `..`. This is a local disk adapter, not a complete S3 security model.
@@ -166,6 +168,7 @@ Redis list `smartdocs:jobs`, JSON payload `{"job_id": "<uuid>"}`. No retry ZSET 
 3. Multiple PDFs merge (`merge_pdfs`).
 4. If `target != pdf`, `convert_path_to` uses LibreOffice when possible, else `export_pdf`.
 5. Output `Document` kind `pdf` or `converted`; merge uses `merged_pdf`.
+6. Best-effort `_try_classify_output` writes an `OcrResult` on the output so Q&A and Practice can use it immediately. Classification failure does not fail the job.
 
 Images: ReportLab canvas, JPEG quality 92, PNG for small images, white page fill, 16pt margin.
 

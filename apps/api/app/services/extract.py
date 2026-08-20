@@ -12,15 +12,28 @@ from ..models import DocumentCategory
 
 
 FIELD_ALIASES: Dict[str, Tuple[str, ...]] = {
-    "invoice_number": ("invoice no", "invoice number", "invoice #", "inv no", "inv number", "bill no", "tax invoice no"),
-    "invoice_date": ("invoice date", "issue date", "date of issue", "billing date"),
+    "invoice_number": (
+        "invoice no", "invoice number", "invoice #", "inv no", "inv number", "inv #",
+        "bill no", "tax invoice no", "invoice num",
+    ),
+    "invoice_date": ("invoice date", "issue date", "date of issue", "billing date", "date of invoice"),
     "due_date": ("due date", "payment due", "pay by", "due on"),
-    "vendor": ("vendor", "supplier", "seller", "from company", "issued by"),
-    "bill_to": ("bill to", "billed to", "sold to", "customer", "client"),
-    "total": ("total", "amount due", "grand total", "balance due", "total amount", "amount payable", "net payable"),
-    "subtotal": ("subtotal", "sub total", "net amount"),
-    "tax": ("vat", "tax", "gst", "sales tax", "ppn"),
-    "po_number": ("po number", "po no", "purchase order", "p.o.", "po #"),
+    "vendor": ("vendor", "supplier", "seller", "from company", "issued by", "from"),
+    "bill_to": ("bill to", "billed to", "sold to", "customer", "client", "invoice to"),
+    "total": (
+        "total", "amount due", "grand total", "balance due", "total amount",
+        "amount payable", "net payable", "total due", "invoice total", "please pay",
+    ),
+    "subtotal": ("subtotal", "sub total", "sub-total", "net amount"),
+    "tax": ("vat", "tax", "gst", "sales tax", "ppn", "vat amount", "gst amount"),
+    "tax_rate": ("tax rate", "vat rate", "gst rate"),
+    "discount": ("discount", "less discount"),
+    "shipping": ("shipping", "freight", "delivery fee", "postage"),
+    "po_number": ("po number", "po no", "purchase order", "p.o.", "po #", "order no"),
+    "vendor_address": ("vendor address", "supplier address", "seller address", "from address"),
+    "bill_to_address": ("billing address", "bill to address", "customer address"),
+    "ship_to_address": ("shipping address", "delivery address"),
+    "account_name": ("account name", "beneficiary", "acct name"),
     "account_number": ("account number", "account no", "acct no", "a/c no", "account #"),
     "iban": ("iban",),
     "bank_name": ("bank name", "bank"),
@@ -45,7 +58,7 @@ FIELD_ALIASES: Dict[str, Tuple[str, ...]] = {
     "audience": ("audience", "participants"),
     "patient": ("patient", "patient name"),
     "provider": ("clinic", "hospital", "physician", "doctor", "provider"),
-    "id_number": ("id no", "id number", "nric", "identity no", "identity number"),
+    "id_number": ("id no", "id number", "nric", "identity no", "identity number", "ktp", "nik", "licence no", "license no"),
     "address": ("address", "addr"),
     "date": ("date",),
     "payment_terms": ("payment terms", "terms", "net terms"),
@@ -56,12 +69,29 @@ FIELD_ALIASES: Dict[str, Tuple[str, ...]] = {
     "location": ("location", "city", "based in", "office location"),
     "department": ("department", "team", "division"),
     "diagnosis": ("diagnosis", "assessment", "impression"),
+    "medication": ("medication", "prescription", "rx"),
+    "place_of_birth": ("place of birth", "birth place", "born in"),
+    "issuing_authority": ("authority", "issued by", "issuing state", "issuing authority"),
+    "issuing_country": ("issuing country", "country code"),
+    "account_holder": ("account holder", "account name", "customer name"),
+    "statement_date": ("statement date", "as of", "period ending"),
+    "receipt_number": ("receipt no", "receipt number", "receipt #", "transaction no", "trans no"),
+    "change_due": ("change due", "change"),
+    "cc": ("cc", "copy"),
+    "instructor": ("instructor", "facilitator", "trainer", "presenter"),
+    "duration": ("duration", "length"),
+    "contract_number": ("contract no", "contract number", "agreement no", "agreement number"),
+    "governing_law": ("governing law", "governed by"),
+    "term": ("term",),
+    "termination_date": ("termination date", "end date"),
+    "license_class": ("class", "licence class", "license class"),
 }
 
 COLON_REQUIRED = {
     "to", "from", "re", "name", "date", "for", "national", "gender", "contact", "bank",
     "firm", "unit", "course", "born", "addr", "tel", "client", "customer", "attention",
     "attn", "store", "shop", "outlet", "module", "lesson", "ref", "terms",
+    "term", "class", "copy", "change", "length", "authority",
 }
 UNIVERSAL_FIELDS = {
     "email", "phone", "address", "date", "full_name", "currency", "title",
@@ -74,24 +104,43 @@ GENERIC_DOCUMENT_FIELDS = {
 }
 CATEGORY_FIELDS = {
     DocumentCategory.INVOICE: {
-        "vendor", "invoice_number", "invoice_date", "due_date", "bill_to", "subtotal",
-        "tax", "total", "po_number", "payment_method", "payment_terms", "reference", "tax_id",
-        "swift", "ship_to",
+        "vendor", "vendor_address", "invoice_number", "invoice_date", "due_date", "bill_to",
+        "bill_to_address", "subtotal", "tax", "tax_rate", "discount", "shipping", "total",
+        "po_number", "payment_method", "payment_terms", "reference", "tax_id",
+        "swift", "ship_to", "ship_to_address", "account_name", "bank_name", "iban",
+        "account_number",
     },
-    DocumentCategory.RECEIPT: {"merchant", "payment_method", "subtotal", "tax", "total"},
+    DocumentCategory.RECEIPT: {
+        "merchant", "payment_method", "subtotal", "tax", "total", "receipt_number", "change_due",
+    },
     DocumentCategory.BANK_STATEMENT: {
-        "bank_name", "account_number", "iban", "period", "opening_balance", "closing_balance", "swift",
+        "bank_name", "account_number", "iban", "period", "opening_balance", "closing_balance",
+        "swift", "account_holder", "statement_date",
     },
     DocumentCategory.PASSPORT: {
         "passport_number", "nationality", "date_of_birth", "expiry_date", "sex", "mrz",
+        "place_of_birth", "issuing_country", "issuing_authority", "document_type",
     },
-    DocumentCategory.BUSINESS_CARD: {"job_title", "title", "company"},
-    DocumentCategory.MAIL: {"sender", "recipient", "subject"},
-    DocumentCategory.TRAINING_MATERIAL: {"title", "module", "audience"},
-    DocumentCategory.ID_CARD: {"id_number", "date_of_birth", "nationality", "sex"},
-    DocumentCategory.CONTRACT: {"parties", "effective_date", "title"},
-    DocumentCategory.MEDICAL: {"patient", "provider", "diagnosis"},
-    DocumentCategory.PRINTED_DATA: set(GENERIC_DOCUMENT_FIELDS),
+    DocumentCategory.BUSINESS_CARD: {"job_title", "title", "company", "department", "website"},
+    DocumentCategory.MAIL: {"sender", "recipient", "subject", "cc"},
+    DocumentCategory.TRAINING_MATERIAL: {"title", "module", "audience", "instructor", "duration"},
+    DocumentCategory.ID_CARD: {
+        "id_number", "date_of_birth", "nationality", "sex", "expiry_date", "address", "license_class",
+    },
+    DocumentCategory.CONTRACT: {
+        "parties", "effective_date", "title", "contract_number", "governing_law", "term", "termination_date",
+    },
+    DocumentCategory.MEDICAL: {"patient", "provider", "diagnosis", "medication", "date_of_birth"},
+    DocumentCategory.PRINTED_DATA: set(GENERIC_DOCUMENT_FIELDS)
+    | {
+        "total",
+        "subtotal",
+        "tax",
+        "po_number",
+        "payment_terms",
+        "bill_to",
+        "ship_to",
+    },
     DocumentCategory.OTHER: set(GENERIC_DOCUMENT_FIELDS),
 }
 
@@ -112,7 +161,9 @@ SKIP_LABELS = {
 SHORT_BREAK_SKIP = {"to", "from", "re", "date", "name", "sex", "tel", "dob", "bank"}
 DROP_FROM_READABLE = {"amounts", "category_scores"}
 TITLE_CATEGORIES = set(DocumentCategory)
-MONEY_FIELDS = {"total", "subtotal", "tax", "opening_balance", "closing_balance"}
+MONEY_FIELDS = {
+    "total", "subtotal", "tax", "discount", "shipping", "opening_balance", "closing_balance", "change_due",
+}
 MONEY_RE = re.compile(
     r"(?:USD|EUR|GBP|SGD|AUD|CAD|IDR|JPY|Rp|\$|€|£)\s*[\d,]+(?:\.\d{2})?"
     r"|[\d,]+\.\d{2}",
@@ -148,10 +199,17 @@ FIELD_LABELS = {
     "invoice_date": "Invoice date",
     "due_date": "Due date",
     "vendor": "Vendor",
+    "vendor_address": "Vendor address",
     "bill_to": "Bill to",
+    "bill_to_address": "Bill-to address",
+    "ship_to": "Ship to",
+    "ship_to_address": "Ship-to address",
     "total": "Total",
     "subtotal": "Subtotal",
     "tax": "Tax",
+    "tax_rate": "Tax rate",
+    "discount": "Discount",
+    "shipping": "Shipping",
     "po_number": "PO number",
     "account_number": "Account number",
     "iban": "IBAN",
@@ -189,22 +247,42 @@ FIELD_LABELS = {
     "payment_terms": "Payment terms",
     "reference": "Reference",
     "tax_id": "Tax ID",
+    "account_name": "Account name",
     "swift": "SWIFT",
-    "ship_to": "Ship to",
     "website": "Website",
     "location": "Location",
     "department": "Department",
     "diagnosis": "Diagnosis",
+    "medication": "Medication",
+    "place_of_birth": "Place of birth",
+    "issuing_authority": "Issuing authority",
+    "issuing_country": "Issuing country",
+    "account_holder": "Account holder",
+    "statement_date": "Statement date",
+    "receipt_number": "Receipt number",
+    "change_due": "Change due",
+    "cc": "Cc",
+    "instructor": "Instructor",
+    "duration": "Duration",
+    "contract_number": "Contract number",
+    "governing_law": "Governing law",
+    "term": "Term",
+    "termination_date": "Termination date",
+    "license_class": "Licence class",
+    "document_type": "Document type",
 }
 FIELD_ORDER = [
-    "full_name", "company", "job_title", "title", "vendor", "merchant", "bank_name",
-    "invoice_number", "po_number", "passport_number", "id_number", "account_number", "iban",
+    "full_name", "company", "job_title", "title", "vendor", "vendor_address", "merchant", "bank_name",
+    "invoice_number", "po_number", "passport_number", "id_number", "account_number", "iban", "account_name",
     "invoice_date", "due_date", "date", "date_of_birth", "expiry_date", "effective_date", "period",
-    "bill_to", "patient", "provider", "sender", "recipient", "subject",
-    "nationality", "sex", "module", "audience", "parties",
-    "subtotal", "tax", "total", "currency", "opening_balance", "closing_balance",
-    "payment_method", "payment_terms", "reference", "tax_id", "swift", "ship_to",
+    "bill_to", "bill_to_address", "ship_to", "ship_to_address", "patient", "provider", "sender", "recipient", "subject",
+    "nationality", "sex", "module", "audience", "parties", "instructor", "duration",
+    "subtotal", "discount", "shipping", "tax", "tax_rate", "total", "currency", "opening_balance", "closing_balance",
+    "payment_method", "payment_terms", "reference", "tax_id", "swift",
     "email", "phone", "address", "mrz", "website", "location", "department", "diagnosis",
+    "medication", "place_of_birth", "issuing_country", "issuing_authority", "account_holder",
+    "statement_date", "receipt_number", "change_due", "cc", "contract_number", "governing_law",
+    "term", "termination_date", "license_class", "document_type",
 ]
 
 
@@ -378,7 +456,12 @@ def value_is_better(existing: Any, new: str, field_name: str | None = None) -> b
         return True
     if new_has_label and not old_has_label:
         return False
-    if field_name in {"address", "bill_to", "ship_to", "subject"}:
+    if field_name in {"vendor", "bill_to", "ship_to", "merchant", "company"}:
+        if old and new.lower().startswith(old.lower().rstrip(", ")) and len(new) > len(old) + 3:
+            return False
+        if re.search(r"\d", new) and not re.search(r"\d", old) and 3 < len(old) < 90:
+            return False
+    if field_name in {"address", "subject"}:
         return len(new) > len(old)
     if len(new) + 12 < len(old) and not new_has_label:
         return True
@@ -701,7 +784,16 @@ def parse_line_items(text: str) -> List[Dict[str, str]]:
         if not match:
             continue
         desc = match.group("desc").strip()
-        if normalize_label(desc) in {"description", "item", "qty", "amount", "total", "price"}:
+        if normalize_label(desc) in {
+            "description", "item", "qty", "amount", "total", "price",
+            "subtotal", "vat", "gst", "tax", "discount", "shipping", "freight",
+        }:
+            continue
+        if re.match(
+            r"^(?:subtotal|total|grand total|amount due|balance due|vat|gst|tax|discount|shipping)\b",
+            desc,
+            re.I,
+        ):
             continue
         items.append(
             {
@@ -965,10 +1057,26 @@ def refresh_extraction(row: Any, filename: str = ""):
     return extraction, payload
 
 
+INVOICE_ONLY_FIELDS = {
+    "invoice_number",
+    "invoice_date",
+    "vendor",
+    "vendor_address",
+    "bill_to_address",
+    "ship_to_address",
+    "tax_id",
+    "tax_rate",
+}
+
+
 def allowed_fields_for(category: DocumentCategory | None) -> set:
-    allowed = set(UNIVERSAL_FIELDS) | set(GENERIC_DOCUMENT_FIELDS) | set(FIELD_ALIASES)
+    allowed = set(UNIVERSAL_FIELDS) | set(GENERIC_DOCUMENT_FIELDS)
     if category in CATEGORY_FIELDS:
         allowed |= CATEGORY_FIELDS[category]
+    else:
+        allowed |= set(FIELD_ALIASES)
+    if category and category != DocumentCategory.INVOICE:
+        allowed -= INVOICE_ONLY_FIELDS
     return allowed
 
 

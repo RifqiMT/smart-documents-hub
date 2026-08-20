@@ -40,6 +40,9 @@ flowchart LR
   Document -->|optional| DocumentInsight
   Document -->|thread| DocumentChatMessage
   Document -->|optional| DocumentQuiz
+  Document -->|soft delete| deleted_at
+  deleted_at -->|hides from| LibraryList[Library list]
+  deleted_at -->|still counted in| StatsOverview
   groq_api_key_encrypted -->|required for| DocumentInsight
   groq_api_key_encrypted -->|required for| DocumentChatMessage
   groq_api_key_encrypted -->|required for| DocumentQuiz
@@ -92,22 +95,35 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Documents[Document rows for user_id] --> total_documents
+  Documents[Document rows for user_id] --> Scope{stats.scope}
+  Scope -->|existing| Active[deleted_at is null]
+  Scope -->|deleted| Removed[deleted_at set plus orphan job ids]
+  Scope -->|all| Combined[Active plus Removed]
+  Active --> total_documents
+  Removed --> total_documents
+  Combined --> total_documents
   Documents --> total_storage_bytes
   Documents --> file_types
   Documents --> timeline.uploads
   Documents --> total_pdfs
-  Jobs[Job rows for user_id] --> total_ocr_jobs
+  Documents --> library.kinds
+  Jobs[Job rows for user_id] --> jobs.total
+  Jobs --> jobs.success_rate
   Jobs --> avg_processing_ms
   Jobs --> timeline.conversions
   Jobs --> timeline.merges
   Jobs --> timeline.ocr_jobs
-  OCR[OcrResult rows for user_id] --> avg_ocr_confidence
+  OCR[OcrResult rows in scope] --> avg_ocr_confidence
   OCR --> avg_completeness
   OCR --> languages
   OCR --> categories
   OCR --> top_fields
+  OCR --> top_entity_types
   OCR --> confidence_buckets
+  OCR --> ocr_volume
+  Insights[DocumentInsight in scope] --> engagement.documents_with_brief
+  Chat[DocumentChatMessage in scope] --> engagement.documents_with_chat
+  Quiz[DocumentQuiz in scope] --> engagement.documents_with_quiz
 ```
 
 ### 1.4 Language-model variable flow
@@ -171,7 +187,9 @@ flowchart LR
 | `Document.page_count` | Page count | Number of PDF pages when known. | `pdf_page_count` or image-frame count; nullable for some originals. | Document detail; job `meta.page_count`. | `3` |
 | `Document.source_job_id` | Source job | Job that produced this output, if any. | Assigned to `Job.id` on convert/merge output. | `documents.source_job_id`. | `job-uuid` |
 | `Document.created_at` | Uploaded / created | When the row was created. | Database `now()`. | Library dates; timeline `uploads`. | `2026-08-16T10:01:00+00:00` |
+| `Document.deleted_at` | Deleted at | When the file was soft-deleted. Null while the file is in the active library. | Assigned `now_utc` on delete. | `documents.deleted_at` (indexed); not on `DocumentOut`. | `2026-08-20T12:04:00+00:00` |
 | `has_ocr` | Has OCR | Whether extraction exists for this document. | `exists(OcrResult where document_id = Document.id)`. | `DocumentOut.has_ocr`; library badges. | `true` |
+| `ocr_category` | Document type | Classified type after OCR. | `OcrResult.category` for this document, else null. | `DocumentOut.ocr_category`; library, OCR, Q&A lists. | `invoice` |
 | `max_upload_mb` | Maximum upload size | Largest accepted upload, in mebibytes. | Configuration; default `50`. Reject if `len(data) > max_upload_mb * 1024 * 1024`. | `.env` `MAX_UPLOAD_MB`; upload API 413. | `50` |
 
 ### 3.1 Document kind values
@@ -195,7 +213,7 @@ flowchart LR
 | `Job.status` | Job status | Lifecycle state. | Starts `queued`; set `processing` when started; `completed` or `failed` when finished. | Overview; client poller. | `completed` |
 | `Job.input_document_ids` | Input documents | Ordered document IDs consumed by the job. | Convert: list length ≥ 1. Merge: length ≥ 2. OCR: single ID list. | Job payload; merge order. | `["id-a","id-b"]` |
 | `Job.output_document_id` | Output document | Document produced by convert or merge. | Assigned after `_save_output`. Null for OCR. | Job response; download button. | `out-uuid` |
-| `Job.ocr_result_id` | OCR result | Extraction row produced by an OCR job. | Assigned after `OcrResult` insert. | Job response. | `ocr-uuid` |
+| `Job.ocr_result_id` | OCR result | Extraction row produced by OCR, or by convert/merge auto-classify. | Assigned after `OcrResult` insert. | Job response. | `ocr-uuid` |
 | `Job.error_message` | Error message | Failure reason, if any. | `str(exception)` on failure. | Overview; convert/OCR error text. | `Unsupported file type: .exe` |
 | `Job.meta` | Job metadata | JSON bag of extra facts. | Convert: `filename`, `target`, `page_count`, `output_filename`. Merge: `page_count`, `source_count`. OCR: `provider`, `category`, `confidence`, `word_count`, `page_count`. | Job JSON; convert download name. | `{"target":"docx","page_count":2}` |
 | `Job.started_at` | Started | When processing began. | `datetime.now(timezone.utc)` when status becomes `processing`. | Job JSON. | `2026-08-16T10:02:01+00:00` |
@@ -265,18 +283,18 @@ This is **coverage of captured structure**, not “field recall against a gold t
 
 | Variable name | Friendly name | Definition | Formula | Location | Example |
 | --- | --- | --- | --- | --- | --- |
-| `passport` | Passport | Travel document with identity MRZ. | Score bump on MRZ / passport keywords. | Category enum; OCR UI. | Passport scan |
-| `invoice` | Invoice | Supplier bill. | Invoice number / tax invoice / amount due. | Category enum. | `INV-4412` |
-| `bank_statement` | Bank statement | Account statement. | Opening/closing balance, IBAN. | Category enum. | Monthly PDF |
-| `receipt` | Receipt | Point-of-sale receipt. | Receipt / cashier / short text. | Category enum. | Till JPEG |
-| `business_card` | Business card | Short contact card. | Short text + email/phone + role; not job-like. | Category enum. | Card photo |
+| `passport` | Passport | Travel document with identity MRZ. | MRZ or passport identity fields, confirmed against gold examples. Mentions/copies do not count. | Category enum; OCR UI. | Passport scan |
+| `invoice` | Invoice | Supplier bill. | Gated invoice cues (number / tax invoice / amount due), not the word alone. | Category enum. | `INV-4412` |
+| `bank_statement` | Bank statement | Account statement. | Opening/closing balance, IBAN, statement heading. | Category enum. | Monthly PDF |
+| `receipt` | Receipt | Point-of-sale receipt. | Receipt heading or till language (cashier, change due), not “Visa” alone. | Category enum. | Till JPEG |
+| `business_card` | Business card | Short contact card. | Short text + email/phone + role; not job-like or letters. | Category enum. | Card photo |
 | `mail` | Mail | Correspondence. | Dear / regards / Subject / From / To. | Category enum. | Letter PDF |
-| `training_material` | Training material | Learning content. | Module / workshop / learning objectives. | Category enum. | Slide deck |
-| `id_card` | ID card | National or driver identity card. | Identity card / NRIC / licence. | Category enum. | NRIC scan |
-| `contract` | Contract | Agreement. | Hereinafter / the parties / terms. | Category enum. | MSA PDF |
-| `medical` | Medical | Clinical document. | Diagnosis / prescription / patient + clinic. | Category enum. | Clinic note |
-| `printed_data` | Printed data | Residual print, including job posts. | Job-like language; table/report keywords. | Category enum. | Job description |
-| `other` | Other | Default class. | No category scores → score `other` = 1.0. | Category enum. | Unmatched memo |
+| `training_material` | Training material | Learning content. | Workshop agenda / lesson plan / module + audience. | Category enum. | Slide deck |
+| `id_card` | ID card | National or driver identity card. | Identity card / driving licence plus NRIC or licence number. | Category enum. | NRIC scan |
+| `contract` | Contract | Agreement. | Hereinafter / the parties / governing law. | Category enum. | MSA PDF |
+| `medical` | Medical | Clinical document. | Diagnosis or patient + clinic; not the word medication alone. | Category enum. | Clinic note |
+| `printed_data` | Printed data | Residual print, including job posts. | Job-like language; quotation / PO / appendix. | Category enum. | Job description |
+| `other` | Other | Default class. | No confirmed category scores, or max score below the claim floor. | Category enum. | Unmatched memo |
 
 ### 6.1 Expected field keys by category
 
@@ -284,16 +302,16 @@ These keys are the **assistive template** (`EXPECTED_FIELDS` / `CATEGORY_FIELDS`
 
 | Category | Expected field keys (machine names) | Friendly names |
 | --- | --- | --- |
-| Passport | `full_name`, `passport_number`, `nationality`, `date_of_birth`, `expiry_date`, `mrz` | Full name, Passport number, Nationality, Date of birth, Expiry date, MRZ |
+| Passport | `full_name`, `passport_number`, `nationality`, `date_of_birth`, `expiry_date`, `mrz`, `sex`, `place_of_birth`, `issuing_country` | Full name, Passport number, Nationality, Date of birth, Expiry date, MRZ |
 | Invoice | `vendor`, `invoice_number`, `invoice_date`, `due_date`, `total`, `currency` (+ bill_to, tax, subtotal, PO, …) | Vendor, Invoice number, Invoice date, Due date, Total, Currency |
-| Bank statement | `bank_name`, `account_number`, `iban`, `period`, `opening_balance`, `closing_balance` | Bank, Account number, IBAN, Period, Opening balance, Closing balance |
-| Receipt | `merchant`, `date`, `total`, `payment_method` | Merchant, Date, Total, Payment method |
-| Business card | `full_name`, `title`, `company`, `email`, `phone` | Full name, Title, Company, Email, Phone |
-| Mail | `sender`, `recipient`, `subject`, `date` | Sender, Recipient, Subject, Date |
-| Training material | `title`, `module`, `audience` | Title, Module, Audience |
-| ID card | `full_name`, `id_number`, `date_of_birth` | Full name, ID number, Date of birth |
-| Contract | `parties`, `effective_date`, `title` | Parties, Effective date, Title |
-| Medical | `patient`, `provider`, `date` | Patient, Provider, Date |
+| Bank statement | `bank_name`, `account_number`, `iban`, `period`, `opening_balance`, `closing_balance`, `account_holder` | Bank, Account number, IBAN, Period, Opening/closing balance |
+| Receipt | `merchant`, `date`, `total`, `payment_method`, `receipt_number`, `change_due` | Merchant, Date, Total, Payment method |
+| Business card | `full_name`, `title`, `company`, `email`, `phone`, `website` | Full name, Title, Company, Email, Phone |
+| Mail | `sender`, `recipient`, `subject`, `date`, `cc` | Sender, Recipient, Subject, Date |
+| Training material | `title`, `module`, `audience`, `instructor`, `duration` | Title, Module, Audience |
+| ID card | `full_name`, `id_number`, `date_of_birth`, `expiry_date`, `nationality` | Full name, ID number, Date of birth |
+| Contract | `parties`, `effective_date`, `title`, `governing_law`, `contract_number` | Parties, Effective date, Title |
+| Medical | `patient`, `provider`, `date`, `diagnosis`, `medication` | Patient, Provider, Date, Diagnosis |
 | Printed data / Other | `title`, `email`, `date` (plus generic company/job fields) | Title, Email, Date |
 
 ---
@@ -386,17 +404,21 @@ Each row is a field that may appear in `OcrResult.fields` and, with a friendly l
 
 ## 8. Statistics overview
 
-All statistics are **per authenticated operator**. Empty collections yield `0` averages.
+All statistics are **per authenticated operator**. Empty collections yield `0` averages. Most totals are limited to the active **scope** (`existing` by default).
 
 | Variable name | Friendly name | Definition | Formula | Location in the apps | Example |
 | --- | --- | --- | --- | --- | --- |
-| `total_documents` | Documents | Count of document rows. | `count(Document where user_id)` | Overview card; Stats; `/stats/overview`. | `42` |
-| `total_pdfs` | PDFs produced | Documents whose extension is `.pdf` or MIME ends with `pdf`. | Count matching that predicate (includes uploads that were already PDF). | Overview “PDFs produced”. | `28` |
-| `total_ocr_jobs` | OCR jobs | Jobs of type `ocr`. | `count(Job where type=ocr)` | Overview; Stats. | `17` |
-| `total_storage_bytes` | Storage | Sum of file sizes. | `sum(Document.size_bytes)` | Overview footer; Stats Storage card (`formatBytes`). | `12582912` → `12.0 MB` |
-| `avg_ocr_confidence` | Average OCR confidence | Mean engine confidence. | `mean(OcrResult.confidence)` | Overview; Stats. | `0.88` → `88%` |
-| `avg_completeness` | Average completeness | Mean completeness. | `mean(OcrResult.completeness)` | Stats card. | `0.81` → `81%` |
-| `avg_processing_ms` | Average processing | Mean job duration. | `mean(Job.duration_ms where not null)` | Stats “Avg processing”. | `3120.5` |
+| `scope` | Statistics scope | Which library slice the overview describes. | Query param; assigned `existing`, `deleted`, or `all`. Default `existing`. | `GET /stats/overview?scope=`; StatsToolbar; mobile Stats. | `existing` |
+| `scope_counts.existing` | Existing count | Active documents (`deleted_at` is null). | `count(Document where user_id and deleted_at is null)` | Scope chip count. | `42` |
+| `scope_counts.deleted` | Deleted count | Soft-deleted documents plus orphan ids still referenced by jobs. | `count(deleted_at set) + count(orphan job document ids)` | Scope chip count. | `3` |
+| `scope_counts.all` | All count | Existing plus deleted (including orphans). | `existing + deleted` | Scope chip count. | `45` |
+| `total_documents` | Documents | Count of document rows in the active scope. For `deleted`/`all`, orphan ids are added. | See `build_overview` `removed_total`. | Overview card; Stats; `/stats/overview`. | `42` |
+| `total_pdfs` | PDFs produced | Documents whose extension is `.pdf` or MIME ends with `pdf`. | Count matching that predicate in scope (includes uploads that were already PDF). | Overview “PDFs produced”. | `28` |
+| `total_ocr_jobs` | OCR jobs | Jobs of type `ocr` in the job scope. | Count of scoped jobs where `type=ocr`. | Overview; Stats. | `17` |
+| `total_storage_bytes` | Storage | Sum of file sizes in scope. Soft-deleted rows keep `size_bytes` even after the blob is gone. | `sum(Document.size_bytes)` | Overview footer; Stats Storage card (`formatBytes`). | `12582912` → `12.0 MB` |
+| `avg_ocr_confidence` | Average OCR confidence | Mean engine confidence. | `mean(OcrResult.confidence)` in scope | Overview; Stats. | `0.88` → `88%` |
+| `avg_completeness` | Average completeness | Mean completeness. | `mean(OcrResult.completeness)` in scope | Stats card. | `0.81` → `81%` |
+| `avg_processing_ms` | Average processing | Mean job duration. | `mean(Job.duration_ms where not null)` in scope | Stats “Avg processing”. | `3120.5` |
 | `languages` | Languages | Histogram of language codes. | Count rows per `OcrResult.language`. | Stats language chart. | `{"en": 14, "id": 3}` |
 | `file_types` | File types | Histogram of extensions. | Count per `Document.extension` (or `unknown`). | Stats file-type chart. | `{".pdf": 20, ".jpg": 12}` |
 | `categories[].category` | Category | Category key. | `OcrResult.category.value` | Stats bar chart. | `invoice` |
@@ -405,13 +427,41 @@ All statistics are **per authenticated operator**. Empty collections yield `0` a
 | `categories[].avg_completeness` | Category completeness | Mean completeness in the category. | Mean of `completeness`, 4 decimals. | Stats. | `0.8440` |
 | `categories[].avg_word_count` | Category word count | Mean word count in the category. | Mean of `word_count`, 2 decimals. | API (web uses count/confidence in the bar). | `210.5` |
 | `timeline[].date` | Activity date | UTC calendar day in the last 14 days. | `YYYY-MM-DD` from `today_utc - 13` through today. | Stats line chart. | `2026-08-16` |
-| `timeline[].uploads` | Uploads | Documents created that day. | Count `Document.created_at` on that date. | Chart series ink. | `6` |
+| `timeline[].uploads` | Uploads | Documents created that day (in scope). | Count `Document.created_at` on that date. | Chart series ink. | `6` |
 | `timeline[].conversions` | Conversions | Convert jobs created that day. | Count `Job.type=convert` on `created_at`. | Chart series stamp. | `4` |
 | `timeline[].merges` | Merges | Merge jobs created that day. | Count `Job.type=merge`. | Chart series forest. | `1` |
 | `timeline[].ocr_jobs` | OCR jobs (daily) | OCR jobs created that day. | Count `Job.type=ocr`. | Chart series brown. | `3` |
 | `top_fields[].field` | Top field | Machine field key. | Keys of `OcrResult.fields`. | Stats list. | `invoice_number` |
 | `top_fields[].count` | Field occurrence | How many OCR rows contain that key. | Count; top 12 by count. | Stats. | `8` |
 | `confidence_buckets` | Confidence mix | High / medium / low counts. | See §5.2. | Stats. | `{"high":12,"medium":4,"low":1}` |
+| `jobs.total` | Jobs | Convert, merge, and OCR jobs linked to the scope. | Count of scoped jobs. | Stats Pipeline. | `30` |
+| `jobs.convert` | Convert jobs | Jobs of type convert. | Count. | Stats Pipeline. | `12` |
+| `jobs.merge` | Merge jobs | Jobs of type merge. | Count. | Stats Pipeline. | `5` |
+| `jobs.ocr` | OCR jobs (nested) | Jobs of type ocr. | Count; same idea as `total_ocr_jobs`. | Stats Pipeline. | `13` |
+| `jobs.completed` | Completed jobs | Jobs with status completed. | Count. | Stats Pipeline. | `28` |
+| `jobs.failed` | Failed jobs | Jobs with status failed. | Count. | Stats Pipeline. | `2` |
+| `jobs.queued` | Queued jobs | Jobs still queued. | Count. | Stats Pipeline. | `0` |
+| `jobs.processing` | Processing jobs | Jobs still processing. | Count. | Stats Pipeline. | `0` |
+| `jobs.success_rate` | Job success rate | Share of finished jobs that completed. | `completed / (completed + failed)`, or `0` if none finished. 4 decimals. | Stats Pipeline. | `0.9333` → `93%` |
+| `jobs.avg_convert_ms` | Average convert time | Mean duration of completed convert jobs. | Mean of `duration_ms` where type convert and completed. | Stats Pipeline. | `1840.0` |
+| `jobs.avg_merge_ms` | Average merge time | Mean duration of completed merge jobs. | Same for merge. | Stats Pipeline. | `2210.0` |
+| `jobs.avg_ocr_ms` | Average OCR time | Mean duration of completed OCR jobs. | Same for ocr. | Stats Pipeline. | `4100.0` |
+| `library.with_ocr` | Files with OCR | Documents in scope that have an OCR row. | Count of OCR rows whose `document_id` is in scope. | Stats Library. | `17` |
+| `library.ocr_coverage` | OCR coverage | Share of documents that have OCR. | `with_ocr / total_docs` in scope, or `0` if empty. 4 decimals. | Stats Library. | `0.4048` → `40%` |
+| `library.avg_size_bytes` | Average file size | Mean document size. | `total_storage_bytes / total_docs`, or `0`. | Stats Library. | `299593.1` |
+| `library.total_pages` | Pages | OCR page counts plus `Document.page_count` on files without OCR. | Sum as in `build_overview`. | Stats Library. | `86` |
+| `library.kinds` | Kind mix | Histogram of `DocumentKind`. Orphan ids appear as `removed` in deleted/all. | Count per kind. | Stats Library. | `{"original": 30, "merged_pdf": 5}` |
+| `ocr_volume.total_words` | Words extracted | Sum of OCR word counts. | `sum(OcrResult.word_count)` | Stats Quality. | `12480` |
+| `ocr_volume.total_chars` | Characters extracted | Sum of OCR character counts. | `sum(OcrResult.char_count)` | Stats Quality. | `81200` |
+| `ocr_volume.avg_words` | Average words | Mean word count per OCR row. | Mean of `word_count`. | Stats Quality. | `186.4` |
+| `ocr_volume.avg_pages` | Average OCR pages | Mean pages per OCR row. | Mean of OCR `page_count`. | Stats Quality. | `1.42` |
+| `ocr_volume.avg_category_confidence` | Average type confidence | Mean category dominance. | Mean of `category_confidence`. | Stats Quality. | `0.71` |
+| `engagement.documents_with_brief` | Files with a brief | Documents in scope that have a stored brief. | Count of `DocumentInsight` in scope. | Stats engagement. | `8` |
+| `engagement.documents_with_chat` | Files with Q&A | Distinct documents in scope with at least one chat message. | Distinct `document_id` on chat rows. | Stats engagement. | `6` |
+| `engagement.documents_with_quiz` | Files with practice | Documents in scope with a practice set. | Count of `DocumentQuiz` in scope. | Stats engagement. | `4` |
+| `engagement.chat_messages` | Q&A messages | Total chat turns in scope. | Count of `DocumentChatMessage`. | Stats engagement. | `22` |
+| `top_entity_types[].type` | Entity type | Entity kind, for example `amount`. | `entities[].type` | Stats list. | `email` |
+| `top_entity_types[].count` | Entity occurrence | How often that type appears. | Sum across OCR rows; top 10. | Stats list. | `14` |
 
 Web display helpers:
 
@@ -512,6 +562,7 @@ These names are environment variables consumed by `Settings` (case-insensitive) 
 | `DATABASE_URL` | Database URL | SQLAlchemy URL. | Default SQLite `./data/smartdocs.db`; Compose Postgres. | `db.py`. | `postgresql+psycopg://smartdocs:smartdocs@postgres:5432/smartdocs` |
 | `REDIS_URL` | Redis URL | Queue connection. | Default `redis://localhost:6379/0`. | Worker; `enqueue_job`. | `redis://redis:6379/0` |
 | `STORAGE_DIR` | Storage directory | Root for object bytes. | Default `./data/storage`; Compose `/data/storage`. | `LocalStorage`. | `/data/storage` |
+| `preview_pdf` | Preview PDF key | Cached Office-to-PDF still for in-app view. | `{user_id}/previews/{document_id}.pdf`. | `preview_pdf.py`; deleted with the document blob. | `3f2c…/previews/aa11….pdf` |
 | `MAX_UPLOAD_MB` | Upload cap | Max upload size in MB. | Default `50`. | Upload router. | `50` |
 | `CORS_ORIGINS` | Allowed web origins | Comma-separated origins. | Split to list; plus regex for localhost/LAN. | FastAPI CORS. | `http://localhost:3000,…` |
 | `OCR_PROVIDER` | OCR engine | Which engine to use. | `auto` (Tesseract if binary present else RapidOCR), `tesseract`, or `rapidocr`. | `run_ocr`. | `auto` |
@@ -556,12 +607,18 @@ These names appear in React/Expo screens. They are session UI state, not databas
 
 | Variable name | Friendly name | Definition | Formula | Location | Example |
 | --- | --- | --- | --- | --- | --- |
-| `selected` | Selected documents | IDs chosen for convert/OCR. | User toggles. | Convert, OCR pages. | `["id-a"]` |
+| `selected` | Selected documents | IDs chosen for convert/OCR/bulk delete. | User toggles. | Convert, OCR, Library. | `["id-a"]` |
 | `order` | Merge order | Ordered IDs for merge. | User toggles and move up/down. | Merge page. | `["id-b","id-a"]` |
 | `busy` | In progress | Local waiting flag. | Set true around API calls. | Convert, OCR, Settings, Q&A. | `true` |
 | `error` | Error text | Last failed request message. | `err.message` from API `detail`. | Most screens, stamp color. | `Invalid credentials` |
 | `copied` | Copied | Clipboard confirmation. | True for 1.5s after copy JSON. | OCR page. | `true` |
 | `pending` | Pending question | Question shown while waiting for Groq. | Set to the sent question text. | `DocumentAi`. | `What is the due date?` |
+| `LibraryFilters.query` | Library search | Free-text match on name, extension, kind, or type. | User input; case-insensitive substring. | Library toolbar (web and mobile). | `invoice` |
+| `LibraryFilters.kind` | Kind filter | Restrict to one `DocumentKind`, or `all`. | User selection. | Library filters. | `merged_pdf` |
+| `LibraryFilters.format` | Format filter | Restrict to one extension, or `all`. | User selection. | Library filters. | `.pdf` |
+| `LibraryFilters.category` | Type filter | Restrict to a classified type, `unclassified`, or `all`. | User selection. | Library filters. | `invoice` |
+| `LibraryFilters.ocr` | OCR filter | `all`, `yes` (`has_ocr`), or `no`. | User selection. | Library filters. | `yes` |
+| `LibraryFilters.sort` | Library sort | `newest`, `oldest`, `name_asc`, `name_desc`, `size_desc`, `size_asc`. | User selection; default `newest`. | Library filters. | `size_desc` |
 
 ---
 

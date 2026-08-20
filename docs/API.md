@@ -65,7 +65,7 @@ No auth. `{ "status": "ok", "app": "<APP_NAME>" }`.
 
 **Responses:** `200 DocumentOut[]`; `400` unsupported type; `401`; `413` over `MAX_UPLOAD_MB`.
 
-Each item includes `has_ocr` (false for new originals).
+Each item includes `has_ocr` (false for new originals) and `ocr_category` (null until OCR has classified the file).
 
 ### `GET /documents`
 
@@ -75,13 +75,35 @@ Newest first. `DocumentOut[]`.
 
 `200 DocumentOut`; `404` if missing or not owned.
 
+### `GET /documents/{document_id}/view`
+
+Same bytes as download, with `Content-Disposition: inline` and a reliable MIME type, so the console can preview the original in-browser. `404` if the row or blob is missing.
+
+### `GET /documents/{document_id}/preview`
+
+Browser-safe JPEG still of any stored **image** (JPEG, PNG, GIF, WebP, BMP, TIFF, HEIC). Used by the library viewer so formats the browser cannot draw still open in-app. `404` when the file is not an image.
+
+### `GET /documents/{document_id}/preview-pdf`
+
+PDF suitable for in-browser viewing. Returns the original when the file is already a PDF; for Office types (DOC/DOCX, XLS/XLSX, PPT/PPTX, ODT/ODS/ODP, RTF, TXT, CSV) converts to PDF (LibreOffice when available, otherwise built-in converters for modern formats) and caches the result. `404` when conversion is unavailable.
+
+### `GET /documents/{document_id}/text`
+
+Native text extracted from the stored file (TXT, CSV, HTML, RTF, PDF, DOCX, XLS/XLSX, PPTX, ODT/ODS/ODP). Does **not** run OCR. `{ document_id, text, available }`.
+
 ### `GET /documents/{document_id}/download`
 
 File stream with `filename=original_filename`. `404` if row or blob missing.
 
 ### `DELETE /documents/{document_id}`
 
-`204`. Deletes blob, OCR, insight, chat, quiz; sets `jobs.output_document_id` to null where it pointed at this id.
+`204`. **Soft delete:** sets `Document.deleted_at`, deletes the stored blob and cached `{user_id}/previews/{id}.pdf`. The library list and GET then return 404. OCR, brief, chat, and practice rows are **kept** so Statistics can still report the file under `scope=deleted` or `scope=all`. Job pointers are not rewritten.
+
+### `POST /documents/bulk-delete`
+
+**Body:** `{ "document_ids": ["…"] }` (min length 1). Soft-deletes every owned id in one request. Already-deleted or unknown ids yield `404`.
+
+**Response:** `{ "deleted": N }` — number of documents newly marked deleted.
 
 ---
 
@@ -105,11 +127,13 @@ Latest 100 jobs for the operator. `JobOut[]` including `duration_ms`.
 | `filename` | Optional output name |
 | `target` | Optional, default `pdf`. See convert targets below |
 
-**Response:** `JobOut` (may already be `completed` if processed in-request).
+**Response:** `JobOut` (may already be `completed` if processed in-request). On success the output document is classified and stored with an `OcrResult` (same pipeline as OCR) so it appears in the library with a document type and works in Q&A and Practice.
 
 ### `POST /jobs/merge`
 
 **Body (`MergeRequest`):** `document_ids` min length 2 (order preserved), optional `filename`.
+
+On success the merged PDF is classified and stored with an `OcrResult` like OCR.
 
 ### `POST /jobs/ocr`
 
@@ -121,8 +145,8 @@ Latest 100 jobs for the operator. `JobOut[]` including `duration_ms`.
 
 **Typical `meta`:**
 
-- Convert: `target`, `page_count`, `output_filename`, optional `filename`
-- Merge: `page_count`, `source_count`
+- Convert: `target`, `page_count`, `output_filename`, optional `filename`, plus `provider`, `category`, `confidence`, `word_count` when classification succeeds
+- Merge: `page_count`, `source_count`, plus `provider`, `category`, `confidence`, `word_count` when classification succeeds
 - OCR: `provider`, `category`, `confidence`, `word_count`, `page_count`
 
 ---
@@ -149,7 +173,11 @@ Attachment `{stem}.extracted.json`, UTF-8, `smartdocs.extraction.v2`. See [Extra
 
 ### `GET /stats/overview`
 
-`StatsOverview` for the current operator. Formulas: [VARIABLES.md](./VARIABLES.md) §8 and [METRICS.md](./METRICS.md).
+Query: `scope` = `existing` (default) | `deleted` | `all`.
+
+`StatsOverview` for the current operator in that scope. Formulas: [VARIABLES.md](./VARIABLES.md) §8 and [METRICS.md](./METRICS.md).
+
+Includes `scope`, `scope_counts` (`existing`, `deleted`, `all`), volume and quality totals, histograms, timeline, `jobs`, `library`, `ocr_volume`, `engagement`, and `top_entity_types`. The `deleted` count includes soft-deleted rows plus orphan document ids still referenced by jobs (from the pre-soft-delete era).
 
 ---
 
@@ -231,6 +259,7 @@ Clears attempts, keeps questions. `404` if no set.
 | `page_count` | int \| null |
 | `created_at` | datetime |
 | `has_ocr` | bool |
+| `ocr_category` | string \| null (`invoice`, `passport`, …) |
 
 ---
 

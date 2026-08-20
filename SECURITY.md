@@ -14,6 +14,7 @@ Version 1.0.0 is a self-hosted workspace: JWT sessions, per-operator isolation, 
 - Put TLS in front of the API.
 - Restrict `CORS_ORIGINS` to real clients.
 - Treat `STORAGE_DIR` and JSON downloads as sensitive.
+- Soft delete removes stored bytes; OCR text and briefs remain in the database for statistics until a future purge exists.
 
 The demo account `demo@example.com` / `demo1234` is for local evaluation only.
 

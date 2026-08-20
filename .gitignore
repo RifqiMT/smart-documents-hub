@@ -47,3 +47,4 @@ apps/mobile/expo-env.d.ts
 # Build
 *.log
 coverage/
+apps/web/.cache/

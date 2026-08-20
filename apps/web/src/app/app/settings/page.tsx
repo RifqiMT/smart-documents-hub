@@ -1,10 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { Settings } from "lucide-react";
+import { Alert, Card, FeatureSection, PageHeader } from "@/components/ui";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { api, type GroqSettings } from "@/lib/api";
 import { modelLabel } from "@/lib/aiText";
 
 export default function SettingsPage() {
+  const confirm = useConfirm();
   const [settings, setSettings] = useState<GroqSettings | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("");
@@ -44,6 +48,14 @@ export default function SettingsPage() {
   }
 
   async function clearKey() {
+    const ok = await confirm({
+      title: "Remove API key",
+      confirmLabel: "Remove key",
+      tone: "neutral",
+      message: "Remove the saved Groq key from this workspace?",
+      detail: "Briefs, Q&A, and practice questions will stop working until you add a key again.",
+    });
+    if (!ok) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -64,28 +76,38 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Settings</h1>
-      <p className="mt-2 max-w-2xl text-ink/70">
-        Connect a language model so this workspace can write a brief of an imported file, answer
-        questions from its contents, and generate practice questions to master its topics.
-      </p>
+      <PageHeader
+        kicker="Workspace"
+        title="Settings"
+        description="Connect a language model so this workspace can brief, answer, and generate practice questions from your files."
+        icon={Settings}
+        highlights={["Groq API key", "Model selection", "Brief & Q&A", "Practice quiz"]}
+      />
 
-      <form onSubmit={save} className="mt-8 max-w-xl border border-ink/10 bg-white">
-        <div className="flex items-start justify-between gap-3 border-b border-rule px-6 py-5">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-stamp">Language model</p>
-            <p className="mt-1 font-serif text-2xl">Groq</p>
-          </div>
-          <p
-            className={`mt-1 text-[11px] uppercase tracking-widest ${
-              settings?.configured ? "text-forest" : "text-ink/40"
-            }`}
-          >
-            {settings?.configured ? `Connected · ${settings.hint}` : "Not connected"}
-          </p>
-        </div>
-
-        <div className="space-y-5 px-6 py-5">
+      <FeatureSection className="desk" delay={1}>
+        <Card
+          kicker="Language model"
+          title="Groq"
+          description={settings?.configured ? `Connected · ${settings.hint}` : "Not connected"}
+          actions={
+            <span className={`text-[11px] font-semibold uppercase tracking-widest ${settings?.configured ? "text-forest" : "text-ink/40"}`}>
+              {settings?.configured ? "On" : "Off"}
+            </span>
+          }
+          footer={
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" form="groq-settings" disabled={busy} className="btn-stamp">
+                {busy ? "Saving…" : settings?.configured && !apiKey.trim() ? "Save model" : "Save key"}
+              </button>
+              {settings?.configured ? (
+                <button type="button" onClick={clearKey} disabled={busy} className="btn-ghost">
+                  Remove key
+                </button>
+              ) : null}
+            </div>
+          }
+        >
+        <form id="groq-settings" onSubmit={save} className="space-y-5">
           <div>
             <label className="text-xs uppercase tracking-[0.2em] text-ink/50">API key</label>
             <input
@@ -93,7 +115,7 @@ export default function SettingsPage() {
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
               placeholder={settings?.configured ? "Paste a new key to replace the saved one" : "gsk_…"}
-              className="mt-2 w-full border border-ink/20 bg-paper px-3 py-2 text-sm"
+              className="field"
               autoComplete="off"
             />
             <p className="mt-2 text-xs leading-relaxed text-ink/50">
@@ -107,7 +129,7 @@ export default function SettingsPage() {
               {options.map((item) => (
                 <label
                   key={item.id}
-                  className={`flex cursor-pointer items-start justify-between gap-3 border px-3 py-2.5 ${
+                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-lg border px-3 py-2.5 transition duration-200 ${
                     model === item.id ? "border-ink bg-paper" : "border-ink/15 bg-white"
                   }`}
                 >
@@ -130,20 +152,21 @@ export default function SettingsPage() {
               Faster models reply sooner. Larger models read denser files more carefully.
             </p>
           </div>
-          {error ? <p className="text-sm text-stamp">{error}</p> : null}
+          <Alert>{error}</Alert>
           {message ? <p className="text-sm text-forest">{message}</p> : null}
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy} className="bg-stamp px-4 py-2 text-sm text-paper disabled:opacity-50">
-              {busy ? "Saving…" : settings?.configured && !apiKey.trim() ? "Save model" : "Save key"}
-            </button>
-            {settings?.configured ? (
-              <button type="button" onClick={clearKey} disabled={busy} className="border border-ink px-4 py-2 text-sm">
-                Remove key
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </form>
+        </form>
+        </Card>
+        <aside className="file-rail">
+          <Card kicker="How it is used" title="Grounded in the file">
+            <p className="text-sm leading-relaxed text-ink/70">
+              The key stays encrypted on this operator. Briefs, answers, and practice questions are written only from the file in view.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink/70">
+              Faster models reply sooner. Larger models read denser files more carefully.
+            </p>
+          </Card>
+        </aside>
+      </FeatureSection>
     </div>
   );
 }

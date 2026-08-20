@@ -112,10 +112,11 @@ When a feature, field, formula, limit, color, or endpoint changes:
 2. Update `docs/VARIABLES.md` if a field or formula changed.
 3. Update the PRD, features, stories, and traceability if scope changed.
 4. Update design guidelines if visual tokens changed.
-5. Add a changelog entry under the next version.
+5. Add a changelog entry under Unreleased (or the next version).
 6. Adjust guardrails if a limit moved.
+7. Set the **Status** date on `docs/README.md` to the day the set was last aligned with source.
 
-The changelog follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
+The changelog follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/). Source remains authoritative when a document and the code disagree; in that case, update the document.
 
 ---
 

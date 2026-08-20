@@ -33,7 +33,7 @@ Each guardrail has an ID, a statement, a rationale, and what to do instead.
 | BG-05 | Operators process files they are **entitled to process**. The product does not implement rights management beyond login. | Not a DAM/EDRM. | Keep auth; document the assumption. |
 | BG-06 | **Demo credentials are not a production account.** `DEMO_SEED` must be false on shared deploys. | Public demo passwords are an incident waiting. | Seed only locally; rotate if ever exposed. |
 | BG-07 | **Do not store customer Groq keys in repo, tickets, or `.env` as the product path.** Keys are per user, encrypted. | NG-8; key leakage. | Settings UI + `groq_api_key_encrypted`. |
-| BG-08 | Extraction JSON may contain **personal data** (names, ID numbers, MRZ). Treat downloads as sensitive. | KYC and AP files. | Delete API; no extra copies in logs. |
+| BG-08 | Extraction JSON may contain **personal data** (names, ID numbers, MRZ). Treat downloads as sensitive. | KYC and AP files. | Soft-delete removes blobs; do not log extra copies. |
 | BG-09 | **No billing, plans, or metered SKUs** in 1.0.0. | NG-6. | Track usage internally if needed; do not build checkout. |
 | BG-10 | **No e-signature, payments, or archival retention** features. | NG-5, NG-7. | Export PDF/JSON to systems that already do those jobs. |
 
@@ -108,6 +108,8 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | TG-30 | SQLite is for **local** development. Shared deploys use PostgreSQL. |
 | TG-31 | Additive schema changes in 1.0.x follow the existing `ensure_*` startup pattern or proper migrations — do not edit SQLite files by hand in production. |
 | TG-32 | Worker crash loop: retry in **3 seconds**; do not exit-loop without logs. |
+| TG-52 | Statistics `scope` is `existing`, `deleted`, or `all`. Do not mix operators. Orphan job references (hard-deleted ids from the pre-soft-delete era) count only in `deleted` and `all`. |
+| TG-53 | Library filters run **on the client**. Do not add a filtered list API unless a later PRD requires server-side search. |
 
 ### 4.4 Security
 
@@ -119,7 +121,7 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | TG-36 | API never returns `hashed_password` or decrypted Groq keys — only `hint`. |
 | TG-37 | CORS is an allow-list plus a **localhost/LAN regex**. Do not set `allow_origins=["*"]` with credentials. |
 | TG-38 | All document, job, OCR, insight, and chat queries **filter `user_id`**. A 404 is the correct response for another user’s id (do not leak existence beyond that pattern already used). |
-| TG-39 | Delete must remove **blob + OCR + insight + chat**. |
+| TG-39 | Soft delete must remove the **blob and cached preview PDF** and set `deleted_at`. Do not purge OCR / insight / chat / quiz rows (statistics depend on them). |
 | TG-40 | Health endpoint is public; it must **not** return secrets or counts. |
 
 ### 4.5 OCR and classification
@@ -150,7 +152,7 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | ID | Guardrail |
 | --- | --- |
 | UG-01 | Do not introduce a second color system. Extend [Design guidelines](./DESIGN_GUIDELINES.md). |
-| UG-02 | Do not add drop shadows or large border-radius as a “refresh.” |
+| UG-02 | Raised surfaces use **soft lift** (`shadow-soft` / `shadow-lift`) and **~1rem card radius**. Do not add heavy drop shadows or a competing geometry. |
 | UG-03 | Stamp red is not a general primary for every screen — convert/merge stay ink. |
 | UG-04 | Do not hide `error_message` behind generic “Something went wrong.” |
 | UG-05 | Sidebar remains text-first; do not icon-only the information architecture. |

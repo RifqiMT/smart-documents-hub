@@ -32,7 +32,8 @@
           "cameraPermission": "Allow the camera to capture documents."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ]
   }
 }

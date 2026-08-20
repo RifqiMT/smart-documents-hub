@@ -36,7 +36,11 @@ flowchart TB
   end
   subgraph Run
     US-LIB-01
+    US-LIB-02
+    US-LIB-03
+    US-LIB-04
     US-STA-01
+    US-STA-02
     US-MOB-01
   end
   Foundation --> Process
@@ -212,10 +216,12 @@ flowchart TB
 
 - `category` is one of the twelve enum values.
 - `category_confidence` and `category_scores` are returned.
+- Each type uses its own evidence cues, then must resemble the gold examples for that type (weak keyword-only hits are dropped).
 - Job descriptions are not classified as business cards (printed_data bump).
-- Type is shown in the OCR UI and JSON `type` / `file`.
+- Mentions of a type (for example “attach your passport”) are not classified as that type.
+- Type is shown in the OCR UI (result title and score mix), library, Q&A/practice lists, and JSON `type` / `file`.
 
-**Primary source:** `apps/api/app/services/classify.py`, `apps/api/tests/test_classify.py`
+**Primary source:** `apps/api/app/services/classify.py`, `apps/api/app/services/documents.py`, `apps/api/tests/test_classify.py`
 
 ---
 
@@ -324,27 +330,65 @@ flowchart TB
 **Acceptance:**
 
 - List is mine only, newest first.
+- **Details** opens metadata (format, MIME, kind, size, pages, added date, OCR status, document type, ID). Web: explicit Details action in the library table and `/app/documents/[id]`. Mobile: Library tab with tap-through to a detail screen.
 - Detail (web) shows metadata, OCR if present, brief/chat, and practice questions.
 - Download uses original filename.
 - `has_ocr` indicates whether extraction exists.
+- `ocr_category` is the classified document type after OCR (null until then); the library and file lists show it.
 
 **Primary source:** `apps/web/src/app/app/documents/page.tsx`, `apps/api/app/routers/documents.py`
 
 ---
 
-### US-LIB-02 — Delete a document
+### US-LIB-03 — View an original without downloading
 
-**Persona:** P-OPS, P-KYC  
+**Persona:** P-OPS, P-AP, P-KYC  
 
-**Story:** As an operator, I want to delete a file from the workspace, so that a file I should not retain is removed from disk and from OCR/chat rows.
+**Story:** As an operator, I want to open an original or converted file in the workspace, so that I can check it without saving a copy to disk.
 
 **Acceptance:**
 
-- DELETE returns 204.
-- Blob, `OcrResult`, `DocumentInsight`, `DocumentChatMessage`, and `DocumentQuiz` rows are removed.
-- Jobs that pointed at the document as output null out `output_document_id`.
+- PDFs open in the page or a preview dialog.
+- Images (JPEG, PNG, GIF, WebP, BMP, TIFF, HEIC) open as a still; HEIC/TIFF are rasterized to JPEG.
+- Word, Excel, PowerPoint, OpenDocument, CSV, RTF, and TXT open as a PDF page preview when conversion is available, with an extracted-text fallback.
+- Download remains available beside View.
+- `GET /documents/{id}/view` uses `Content-Disposition: inline`; `GET /documents/{id}/preview` returns a JPEG for images; `GET /documents/{id}/preview-pdf` returns a cached PDF for Office files.
 
-**Primary source:** `apps/api/app/routers/documents.py` (`delete_document`)
+**Primary source:** `apps/web/src/components/DocumentViewer.tsx`, `apps/api/app/routers/documents.py` (`view_document`)
+
+---
+
+### US-LIB-04 — Filter the library
+
+**Persona:** P-OPS, P-AP, P-KYC  
+
+**Story:** As an operator, I want to search and filter my library, so that I can find yesterday’s packet without scrolling the full list.
+
+**Acceptance:**
+
+- Filters: free-text query, kind, format, classified type (including unclassified), OCR yes/no, sort.
+- Filtering is client-side on `GET /documents` (active library only).
+- Web `LibraryFilters`; mobile Library tab uses the same rules in `libraryFilters.ts`.
+
+**Primary source:** `apps/web/src/lib/libraryFilters.ts`, `apps/mobile/lib/libraryFilters.ts`
+
+---
+
+### US-LIB-02 — Remove a document from the desk
+
+**Persona:** P-OPS, P-KYC  
+
+**Story:** As an operator, I want to remove a file from the workspace, so that a file I should not keep on the desk is gone from disk and from the library list.
+
+**Acceptance:**
+
+- DELETE returns 204; GET and the library list then omit the file (404).
+- The stored blob and cached preview PDF are removed.
+- `deleted_at` is set; OCR, brief, chat, and practice rows remain so Statistics → Deleted still counts the file.
+- Web uses a confirm dialog. Library supports selecting multiple files via `POST /documents/bulk-delete`.
+- Bulk delete of an already-removed or unknown id returns 404.
+
+**Primary source:** `apps/api/app/services/document_ops.py` (`delete_documents`)
 
 ---
 
@@ -370,15 +414,32 @@ flowchart TB
 
 **Persona:** P-LEAD, P-AP  
 
-**Story:** As an operations lead, I want volume, category mix, confidence buckets, completeness, languages, file types, top fields, and 14-day activity, so that I can manage the desk without a spreadsheet export.
+**Story:** As an operations lead, I want volume, category mix, confidence buckets, completeness, languages, file types, job pipeline, library composition, OCR volume, language-model engagement, top fields, and 14-day activity, so that I can manage the desk without a spreadsheet export.
 
 **Acceptance:**
 
 - `/stats/overview` matches the formulas in [VARIABLES.md](./VARIABLES.md) and [METRICS.md](./METRICS.md).
-- Web charts: line (14-day), bars (categories, types, languages), bucket counts.
+- Web charts: line (14-day), bars (categories, types, languages), bucket counts, pipeline and library sections.
 - Data is scoped to the authenticated operator.
 
 **Primary source:** `apps/api/app/services/stats.py`, `apps/web/src/app/app/stats/page.tsx`
+
+---
+
+### US-STA-02 — Switch statistics between existing and deleted files
+
+**Persona:** P-LEAD  
+
+**Story:** As an operations lead, I want to see metrics for files still on the desk, files that were removed, or both, so that deleting a packet does not erase my quality history.
+
+**Acceptance:**
+
+- Toolbar toggles Existing / Deleted / All with counts from `scope_counts`.
+- `scope=existing` (default) matches the library list.
+- `scope=deleted` includes soft-deleted rows (and orphan job ids from older hard deletes).
+- Web StatsToolbar; mobile Stats uses the same query param.
+
+**Primary source:** `apps/web/src/components/StatsToolbar.tsx`, `apps/api/app/routers/stats.py`
 
 ---
 
@@ -396,7 +457,7 @@ flowchart TB
 - `EXPO_PUBLIC_API_URL` can be a LAN IP; CORS allows that origin pattern.
 - Android emulator can use `http://10.0.2.2:8000`.
 - Token stored in SecureStore.
-- Tabs cover Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Stats, Settings.
+- Tabs cover Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Library, Stats, Settings.
 
 **Primary source:** `apps/mobile/app.json`, `apps/mobile/app/(tabs)/_layout.tsx`, `apps/mobile/lib/api.ts`
 
@@ -455,10 +516,13 @@ flowchart TB
 | US-LLM-02 | Brief | FR-LLM-05 |
 | US-LLM-03 | Q&A | FR-LLM-06–09 |
 | US-LLM-04 | Practice questions | FR-LLM-11–14 |
-| US-LIB-01 | Library | FR-DOC-04, FR-DOC-05 |
-| US-LIB-02 | Delete | FR-DOC-06 |
+| US-LIB-01 | Library | FR-DOC-04, FR-DOC-05, FR-DOC-07 |
+| US-LIB-02 | Soft delete | FR-DOC-06, FR-DOC-09 |
+| US-LIB-03 | View original | FR-DOC-08, FR-DOC-10 |
+| US-LIB-04 | Library filters | FR-DOC-11 |
 | US-OVR-01 | Overview | FR-STA-01, FR-WEB-02 |
-| US-STA-01 | Statistics | FR-STA-01–07 |
+| US-STA-01 | Statistics | FR-STA-01–07, FR-STA-09–13 |
+| US-STA-02 | Statistics scope | FR-STA-08 |
 | US-MOB-01 | Mobile | FR-MOB-01–03 |
 | US-OPS-01 | Compose | FR-OPS-01–03 |
 | US-OPS-02 | Guardrails | NFR-10, NG-* |

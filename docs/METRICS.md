@@ -28,7 +28,7 @@ These metrics are implemented in `apps/api/app/services/stats.py` and shown on O
 
 | Metric ID | Friendly name | Variable | Formula | Why it matters | Owner view | Example |
 | --- | --- | --- | --- | --- | --- | --- |
-| PM-VOL-01 | Document volume | `total_documents` | Count of `Document` rows for the operator | Size of the library | P-LEAD, P-OPS | `42` |
+| PM-VOL-01 | Document volume | `total_documents` | Count of `Document` rows in the active **scope** (plus orphans in deleted/all) | Size of the library slice | P-LEAD, P-OPS | `42` |
 | PM-VOL-02 | PDF inventory | `total_pdfs` | Count of documents with `.pdf` extension or PDF MIME | How much of the library is already PDF | P-OPS | `28` |
 | PM-VOL-03 | OCR throughput | `total_ocr_jobs` | Count of `Job` where `type = ocr` | Extraction load | P-LEAD, P-AP | `17` |
 | PM-VOL-04 | Storage footprint | `total_storage_bytes` | Sum of `size_bytes` | Capacity planning | P-IT, P-LEAD | `12.0 MB` |
@@ -39,9 +39,11 @@ These metrics are implemented in `apps/api/app/services/stats.py` and shown on O
 
 **Interpretation notes**
 
+- Default scope is **existing** (active library). Helen can switch to **deleted** or **all** without leaving Statistics.
 - `total_pdfs` includes uploaded PDFs, not only convert outputs.
 - Timeline uses **job/document `created_at`**, not `completed_at`. A job that fails still counts on the day it was enqueued.
 - The window is **14 UTC days**, zero-filled.
+- Soft-deleted rows keep `size_bytes` for storage totals even after the blob is removed.
 
 ### 2.2 Quality
 
@@ -81,24 +83,42 @@ Failed jobs still have duration if both timestamps are set. A rising average wit
 | PM-MIX-01 | Language mix | `languages` | Count by `language` code | OCR language pack planning | `en: 14` |
 | PM-MIX-02 | File-type mix | `file_types` | Count by `extension` | Capture vs office vs PDF | `.jpg: 12` |
 
-### 2.5 Product metrics that exist in data but are not on the dashboard
+### 2.5 Pipeline, library, and engagement (shipped nested objects)
 
-The team may compute these from the same tables without new instrumentation.
+These used to be recommended off-dashboard formulas. They now ship on `GET /stats/overview`.
+
+| Metric ID | Friendly name | Variable | Formula | Why it matters | Example |
+| --- | --- | --- | --- | --- | --- |
+| PM-PIP-01 | Job success rate | `jobs.success_rate` | `completed / (completed + failed)` among finished jobs | Reliability of the desk | `0.9333` |
+| PM-PIP-02 | Jobs by type | `jobs.convert`, `.merge`, `.ocr` | Counts | Mix of work | convert `12` |
+| PM-PIP-03 | Convert timing | `jobs.avg_convert_ms` | Mean duration of completed convert jobs | Worker health by job type | `1840` |
+| PM-PIP-04 | Merge timing | `jobs.avg_merge_ms` | Mean duration of completed merge jobs | Packet cost | `2210` |
+| PM-PIP-05 | OCR timing | `jobs.avg_ocr_ms` | Mean duration of completed OCR jobs | Extraction cost | `4100` |
+| PM-LIB-01 | OCR attach rate | `library.ocr_coverage` | `with_ocr / documents in scope` | Whether the library is being read | `0.40` |
+| PM-LIB-02 | Kind mix | `library.kinds` | Count by `DocumentKind` | Originals vs packets vs exports | `merged_pdf: 5` |
+| PM-LIB-03 | Page inventory | `library.total_pages` | OCR pages plus known PDF pages | Volume of paper-equivalent | `86` |
+| PM-OCR-01 | Words extracted | `ocr_volume.total_words` | Sum of `word_count` | Text captured | `12480` |
+| PM-OCR-02 | Average type confidence | `ocr_volume.avg_category_confidence` | Mean `category_confidence` | How decisive classification is | `0.71` |
+| PM-ENG-01 | Brief attach | `engagement.documents_with_brief` | Count of briefs in scope | LLM adoption | `8` |
+| PM-ENG-02 | Q&A attach | `engagement.documents_with_chat` | Distinct documents with chat | Whether files are questioned | `6` |
+| PM-ENG-03 | Practice attach | `engagement.documents_with_quiz` | Count of practice sets in scope | Whether files get a quiz | `4` |
+| PM-ENG-04 | Q&A volume | `engagement.chat_messages` | Count of chat rows | Depth of questioning | `22` |
+| PM-ENT-01 | Entity mix | `top_entity_types` | Top 10 entity types | Whether amounts/emails are landing | `amount: 14` |
+
+### 2.6 Product metrics that exist in data but are not on the dashboard
+
+The team may still compute these from the same tables without new instrumentation.
 
 | Metric ID | Friendly name | Formula | Use |
 | --- | --- | --- | --- |
-| PM-EXT-01 | Job success rate | `count(status=completed) / count(jobs)` per type | Reliability |
-| PM-EXT-02 | Job failure rate | `count(status=failed) / count(jobs)` | Reliability |
-| PM-EXT-03 | OCR attach rate | `count(documents with has_ocr) / total_documents` | Whether the library is being read |
 | PM-EXT-04 | Groq adoption | `count(users with groq_configured) / count(users)` (fleet) | LLM attach |
-| PM-EXT-05 | Brief attach rate | `count(DocumentInsight) / count(documents with readable text)` | Q&A funnel |
-| PM-EXT-06 | Questions per document | `count(chat messages role=user) / count(documents with chat)` | Engagement |
 | PM-EXT-07 | Convert-to-download | Completed convert jobs with `output_document_id` not null | Happy path |
 | PM-EXT-08 | Merge packet size | Mean `meta.source_count` on merge jobs | Packet complexity |
-| PM-EXT-09 | Practice attach rate | `count(DocumentQuiz) / count(documents with readable text)` | Whether files get a practice set |
 | PM-EXT-10 | Practice completion | Share of quiz rows with `mastery.complete` | Whether operators finish a set |
 | PM-EXT-11 | Topic mastery rate | Mean of `mastered` across `by_topic` on complete sets | Learning outcome |
 | PM-EXT-12 | Practice overall accuracy | Mean `mastery.overall` on sets with `answered > 0` | Latest-attempt quality |
+
+PM-EXT-01 (job success), PM-EXT-03 (OCR attach), PM-EXT-05/06 (brief/Q&A), and PM-EXT-09 (practice attach) are now **in-app** as PM-PIP-01, PM-LIB-01, and PM-ENG-*. Keep the EXT ids for historical OKR references.
 
 ---
 
@@ -106,9 +126,9 @@ The team may compute these from the same tables without new instrumentation.
 
 | Metric family | Source tables | API | Web | Mobile |
 | --- | --- | --- | --- | --- |
-| Volume, quality, mix, 14-day | `documents`, `jobs`, `ocr_results` | `GET /stats/overview` | `/app`, `/app/stats` | Home, Stats |
+| Volume, quality, mix, pipeline, library, engagement, 14-day | `documents`, `jobs`, `ocr_results`, `document_insights`, `document_chat_messages`, `document_quizzes` | `GET /stats/overview?scope=` | `/app`, `/app/stats` | Home, Stats |
 | Job ledger | `jobs` | `GET /jobs` | Overview table | Home |
-| LLM usage | `document_insights`, `document_chat_messages`, `document_quizzes`, `users` | Quiz per document; briefs/chat not aggregated in `/stats` | Settings / Q&A / Practice | Settings / Q&A Practice |
+| Per-file LLM | `document_insights`, `document_chat_messages`, `document_quizzes` | Brief/chat/quiz routes | Settings / Q&A / Practice | Settings / Q&A Practice |
 
 There is **no third-party analytics SDK** in 1.0.0.
 
@@ -124,7 +144,7 @@ OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be
 
 | Key result | Metric | Target (illustrative) | Source |
 | --- | --- | --- | --- |
-| KR1.1 | Job success rate for `convert` (PM-EXT-01) | ≥ 98% of convert jobs `completed` on the evaluation corpus | `jobs` |
+| KR1.1 | Job success rate for `convert` (PM-PIP-01 / historical PM-EXT-01) | ≥ 98% of convert jobs `completed` on the evaluation corpus | `jobs` |
 | KR1.2 | Job success rate for `merge` | ≥ 98% on packets of 2–10 supported files | `jobs` |
 | KR1.3 | Share of convert jobs using a non-PDF target | Track; no vanity target until usage is known | `job.meta.target` |
 | KR1.4 | Time-to-first-completed-job for a new operator | ≤ 5 minutes from register to a `completed` job in usability tests | Moderated test |
@@ -161,7 +181,7 @@ OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be
 
 | Key result | Metric | Target (illustrative) | Source |
 | --- | --- | --- | --- |
-| KR6.1 | Practice attach rate on training-material documents (PM-EXT-09) | Track; set a baseline this cycle | `document_quizzes` |
+| KR6.1 | Practice attach rate on training-material documents (PM-ENG-03 / PM-EXT-09) | Track; set a baseline this cycle | `document_quizzes` |
 | KR6.2 | Share of started sets that reach `mastery.complete` (PM-EXT-10) | ≥ 60% in usability tests | Quiz rows |
 | KR6.3 | Unrevealed GET never includes `answer` or `explanation` | 100% of API tests | `test_quiz.py`, `test_llm.py` |
 

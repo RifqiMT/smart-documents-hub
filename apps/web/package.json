@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint:css": "tailwindcss -i ./src/app/globals.css -o ./.cache/tailwind-check.css --minify"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
-    "next": "^15.1.6",
+    "next": "^15.5.23",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0"

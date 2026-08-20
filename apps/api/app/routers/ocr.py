@@ -40,8 +40,11 @@ def list_ocr(user: User = Depends(get_current_user), db: Session = Depends(get_d
         .order_by(OcrResult.created_at.desc())
         .all()
     )
-    docs = {doc.id: doc.original_filename for doc in db.query(Document).filter(Document.user_id == user.id).all()}
-    return [_serialize(row, docs.get(row.document_id, "")) for row in rows]
+    docs = {
+        doc.id: doc.original_filename
+        for doc in db.query(Document).filter(Document.user_id == user.id, Document.deleted_at.is_(None)).all()
+    }
+    return [_serialize(row, docs.get(row.document_id, "")) for row in rows if row.document_id in docs]
 
 
 @router.get("/{document_id}/json")
@@ -68,7 +71,7 @@ def get_ocr(document_id: str, user: User = Depends(get_current_user), db: Sessio
 
 def _owned_result(db: Session, user_id: str, document_id: str):
     doc = db.get(Document, document_id)
-    if doc is None or doc.user_id != user_id:
+    if doc is None or doc.user_id != user_id or doc.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Document not found")
     row = db.query(OcrResult).filter(OcrResult.document_id == document_id).one_or_none()
     if row is None:

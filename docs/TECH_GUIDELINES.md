@@ -64,7 +64,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 ### 3.3 Web
 
 - Call `apps/web/src/lib/api.ts`; do not `fetch` the API with ad-hoc URLs.
-- Keep the documentary layout: paper canvas, white cards, square corners, no shadows.
+- Keep the documentary layout: paper canvas, white cards, ~1rem radius, **soft lift** (`shadow-soft` / `shadow-lift`). Do not add heavy drop shadows or a second palette.
 - Authenticated pages sit under `src/app/app/`.
 - Surface `err.message` (API detail) in stamp color.
 
@@ -76,7 +76,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 
 ### 3.5 Tests
 
-Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, LLM routing, or practice grading. Prefer fast unit tests without Tesseract when possible.
+Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, LLM routing, practice grading, document delete/preview, jobs, or statistics. Prefer fast unit tests without Tesseract when possible.
 
 ---
 

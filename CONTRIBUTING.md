@@ -27,7 +27,7 @@ python -m pytest tests
 - Prefer small, reviewable changes (convert vs OCR vs docs).
 - Do not commit `.env`, storage blobs, `.next`, or databases.
 - Do not weaken `user_id` filters, CORS, or key encryption “for convenience.”
-- Match the documentary UI: paper, ink, stamp, square cards.
+- Match the documentary UI: paper, ink, stamp, rounded cards with a light lift.
 
 ## Documentation standard
 

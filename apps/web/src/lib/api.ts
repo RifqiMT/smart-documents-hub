@@ -91,6 +91,7 @@ export type Document = {
   page_count: number | null;
   created_at: string;
   has_ocr: boolean;
+  ocr_category?: string | null;
 };
 
 export type Job = {
@@ -125,7 +126,15 @@ export type OcrResult = {
   created_at: string;
 };
 
+export type StatsScope = "existing" | "deleted" | "all";
+
 export type StatsOverview = {
+  scope: StatsScope;
+  scope_counts: {
+    existing: number;
+    deleted: number;
+    all: number;
+  };
   total_documents: number;
   total_pdfs: number;
   total_ocr_jobs: number;
@@ -151,6 +160,41 @@ export type StatsOverview = {
   }[];
   top_fields: { field: string; count: number }[];
   confidence_buckets: Record<string, number>;
+  jobs: {
+    total: number;
+    convert: number;
+    merge: number;
+    ocr: number;
+    completed: number;
+    failed: number;
+    queued: number;
+    processing: number;
+    success_rate: number;
+    avg_convert_ms: number;
+    avg_merge_ms: number;
+    avg_ocr_ms: number;
+  };
+  library: {
+    with_ocr: number;
+    ocr_coverage: number;
+    avg_size_bytes: number;
+    total_pages: number;
+    kinds: Record<string, number>;
+  };
+  ocr_volume: {
+    total_words: number;
+    total_chars: number;
+    avg_words: number;
+    avg_pages: number;
+    avg_category_confidence: number;
+  };
+  engagement: {
+    documents_with_brief: number;
+    documents_with_chat: number;
+    documents_with_quiz: number;
+    chat_messages: number;
+  };
+  top_entity_types: { type: string; count: number }[];
 };
 
 export function getToken(): string | null {
@@ -204,6 +248,11 @@ export const api = {
   documents: () => request<Document[]>("/documents"),
   document: (id: string) => request<Document>(`/documents/${id}`),
   deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
+  deleteDocuments: (document_ids: string[]) =>
+    request<{ deleted: number }>("/documents/bulk-delete", {
+      method: "POST",
+      body: JSON.stringify({ document_ids }),
+    }),
   upload: async (files: File[]) => {
     const form = new FormData();
     files.forEach((file) => form.append("files", file));
@@ -215,12 +264,15 @@ export const api = {
     enqueue("/jobs/merge", { document_ids, filename }),
   ocr: (document_id: string) => enqueue("/jobs/ocr", { document_id }),
   jobs: () => request<Job[]>("/jobs"),
-  job: (id: string) => request<Job>(`/jobs/${id}`),
   ocrResult: (documentId: string) => request<OcrResult>(`/ocr/${documentId}`),
   ocrJsonUrl: (documentId: string) => `${API_URL}/ocr/${documentId}/json`,
-  ocrResults: () => request<OcrResult[]>("/ocr"),
-  stats: () => request<StatsOverview>("/stats/overview"),
+  stats: (scope: StatsScope = "existing") =>
+    request<StatsOverview>(`/stats/overview?scope=${encodeURIComponent(scope)}`),
   downloadUrl: (id: string) => `${API_URL}/documents/${id}/download`,
+  viewUrl: (id: string) => `${API_URL}/documents/${id}/view`,
+  previewUrl: (id: string) => `${API_URL}/documents/${id}/preview`,
+  previewPdfUrl: (id: string) => `${API_URL}/documents/${id}/preview-pdf`,
+  documentText: (id: string) => request<{ document_id: string; text: string; available: boolean }>(`/documents/${id}/text`),
   groqSettings: () => request<GroqSettings>("/settings/groq"),
   saveGroqSettings: (body: { api_key?: string; model?: string }) =>
     request<GroqSettings>("/settings/groq", { method: "PUT", body: JSON.stringify(body) }),
@@ -277,4 +329,28 @@ export async function downloadDocument(id: string, filename: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function fetchDocumentFile(id: string): Promise<{ blob: Blob; contentType: string; url: string }> {
+  return fetchDocumentBlob(api.viewUrl(id));
+}
+
+export async function fetchDocumentPreview(id: string): Promise<{ blob: Blob; contentType: string; url: string }> {
+  return fetchDocumentBlob(api.previewUrl(id));
+}
+
+export async function fetchDocumentPreviewPdf(id: string): Promise<{ blob: Blob; contentType: string; url: string }> {
+  return fetchDocumentBlob(api.previewPdfUrl(id));
+}
+
+async function fetchDocumentBlob(url: string): Promise<{ blob: Blob; contentType: string; url: string }> {
+  const token = getToken();
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error("Could not open the file");
+  const raw = await res.blob();
+  const contentType = (res.headers.get("content-type") || raw.type || "application/octet-stream").split(";")[0];
+  const blob = raw.type === contentType ? raw : new Blob([raw], { type: contentType });
+  return { blob, contentType, url: URL.createObjectURL(blob) };
 }

@@ -88,7 +88,10 @@ class User(Base):
 
 
 class Document(Base):
-    """Original upload or convert/merge output. Bytes live at storage_key under STORAGE_DIR."""
+    """Original upload or convert/merge output. Bytes live at storage_key under STORAGE_DIR.
+
+    deleted_at is a soft-delete timestamp: the blob is removed, the row stays for statistics.
+    """
 
     __tablename__ = "documents"
 
@@ -104,6 +107,7 @@ class Document(Base):
     page_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     source_job_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     owner: Mapped["User"] = relationship(back_populates="documents")
     ocr_result: Mapped[Optional["OcrResult"]] = relationship(back_populates="document", uselist=False)

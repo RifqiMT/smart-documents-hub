@@ -64,6 +64,7 @@ Amina sits on a document-control desk. Couriers drop paper that is scanned to JP
 - Convert photos and Office files to PDF without opening desktop Acrobat or LibreOffice herself.
 - Merge a cover letter, a scan, and a spreadsheet export into one ordered packet.
 - Keep a library of originals and outputs so she can re-download yesterday’s work.
+- Filter the library by type, format, or OCR status when the list is long.
 - When a file is ambiguous, write a brief and ask “Who is this addressed to?”
 
 ### Frustrations
@@ -204,7 +205,7 @@ Noah photographs notices, delivery notes, and whiteboards. He needs to convert a
 
 ### Jobs in this product
 
-Mobile login, Convert, Merge, OCR, Home stats snapshot, Q&A Practice mode, Settings.
+Mobile login, Convert, Merge, OCR, Library, Home stats snapshot, Q&A Practice mode, Settings.
 
 ### Success looks like
 
@@ -230,13 +231,14 @@ On a physical device pointed at `http://192.168.x.x:8000`, he captures a JPEG, c
 
 ### Context
 
-Helen does not process every file. She needs to know volume, mix, quality, and whether the desk is slower this week. She cares about OCR confidence buckets, completeness, processing time, and the 14-day activity line.
+Helen does not process every file. She needs to know volume, mix, quality, and whether the desk is slower this week. She cares about OCR confidence buckets, completeness, processing time, job success, language-model adoption, and the 14-day activity line. Soft-deleted packets should still appear when she switches Statistics to Deleted or All.
 
 ### Goals
 
 - See document count, storage, OCR jobs, average confidence and completeness.
 - Spot a spike in `other` or `low` confidence.
 - See which fields are actually landing (top fields).
+- Switch Existing / Deleted / All without exporting CSV.
 - Glance at recent job failures on Overview.
 
 ### Frustrations
@@ -324,7 +326,7 @@ Compose is healthy; `GET /health` returns ok; a script can register, upload, and
 | OCR + JSON | S | P | P | S | — | S |
 | File brief / Q&A | S | S | P | — | — | S |
 | Practice questions | S | S | S | S | — | S |
-| Library | P | P | P | S | S | S |
+| Library | P | P | P | P | S | S |
 | Statistics | S | S | S | — | P | S |
 | Settings (Groq) | S | S | P | S | — | P |
 | Docker / API | — | — | — | — | — | P |

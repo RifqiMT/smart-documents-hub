@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { api, type Document, type Job } from "../../lib/api";
 import { captureDocument, pickDocuments, pickPhotos, type PickedFile } from "../../lib/pick";
+import { ViewOriginalButton, previewDocument } from "../../lib/DocumentPreview";
+import { Button, Card, CardBody, CardFoot, CardHeader, Chip, FileRow, JobResultCard, BusyLabel, PageHero, Screen, Section, StepLabel, UploadBar } from "../../lib/ui";
 
 const TARGETS = [
   { id: "pdf", label: "PDF" },
@@ -51,70 +53,83 @@ export default function ConvertScreen() {
   const targetLabel = TARGETS.find((item) => item.id === target)?.label || "PDF";
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#EFE7D9" }} contentContainerStyle={{ padding: 20 }}>
-      <Text style={{ fontSize: 28, fontFamily: "Georgia" }}>Convert</Text>
-      <Text style={{ marginTop: 8, color: "#5C564E" }}>
-        Convert images and office files to PDF, or export PDF files to Word, text, HTML, Excel,
-        PowerPoint, or images.
-      </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
-        <Action label="Files" onPress={async () => uploadAll(await pickDocuments())} />
-        <Action label="Photos" onPress={async () => uploadAll(await pickPhotos())} />
-        <Action
-          label="Camera"
-          onPress={async () => {
+    <Screen>
+      <PageHero
+        kicker="Convert"
+        title="Convert documents"
+        description="Turn images and office files into PDF, or export PDFs to Word, text, HTML, Excel, PowerPoint, or images. Outputs are classified automatically for Q&A and Practice."
+        highlights={["PDF", "Word & Excel", "PNG & JPEG"]}
+        steps={["Add source files", "Pick format", "Open result"]}
+      />
+
+      <Section>
+        <StepLabel n={1} label="Files" />
+        <UploadBar
+          disabled={busy}
+          onFiles={async () => uploadAll(await pickDocuments())}
+          onPhotos={async () => uploadAll(await pickPhotos())}
+          onCamera={async () => {
             const file = await captureDocument();
             if (file) await uploadAll([file]);
           }}
         />
-      </View>
-      {docs.map((doc) => (
-        <Text key={doc.id} style={{ marginTop: 10 }}>
-          {doc.original_filename}
-        </Text>
-      ))}
-      <Text style={{ marginTop: 20, textTransform: "uppercase", letterSpacing: 1, color: "#5C564E" }}>
-        Output format
-      </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-        {TARGETS.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => setTarget(item.id)}
-            style={{
-              borderWidth: 1,
-              borderColor: "#1A1714",
-              paddingVertical: 8,
-              paddingHorizontal: 12,
-              backgroundColor: target === item.id ? "#1A1714" : "transparent",
-            }}
-          >
-            <Text style={{ color: target === item.id ? "#EFE7D9" : "#1A1714" }}>{item.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable onPress={convert} disabled={busy || !docs.length} style={primary}>
-        <Text style={{ color: "#EFE7D9", textAlign: "center" }}>
-          {busy ? "Working…" : `Convert to ${targetLabel}`}
-        </Text>
-      </Pressable>
+        {docs.length ? (
+          <Card style={{ marginTop: 14 }}>
+            <CardHeader kicker="Queue" title="Source files" description={`${docs.length} ready to convert.`} />
+            <CardBody style={{ paddingTop: 0, paddingHorizontal: 0 }}>
+              {docs.map((doc) => (
+                <FileRow
+                  key={doc.id}
+                  filename={doc.original_filename}
+                  extension={doc.extension}
+                  meta={
+                    <View style={{ marginTop: 6 }}>
+                      <ViewOriginalButton document={doc} />
+                    </View>
+                  }
+                />
+              ))}
+            </CardBody>
+          </Card>
+        ) : null}
+      </Section>
+
+      <Section>
+        <StepLabel n={2} label="Format" />
+        <Card style={{ marginTop: 4 }}>
+          <CardHeader kicker="Output" title="Choose format" description="Pick a target, then convert the selected files." />
+          <CardBody>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {TARGETS.map((item) => (
+                <Chip key={item.id} label={item.label} active={target === item.id} onPress={() => setTarget(item.id)} />
+              ))}
+            </View>
+          </CardBody>
+          <CardFoot>
+            <Button label={busy ? "Working…" : `Convert to ${targetLabel}`} onPress={convert} disabled={busy || !docs.length} />
+            {busy ? <BusyLabel label="Converting your files…" /> : null}
+          </CardFoot>
+        </Card>
+      </Section>
+
       {job ? (
-        <Text style={{ marginTop: 16 }}>
-          Job {job.status}
-          {job.error_message ? ` — ${job.error_message}` : ""}
-          {job.output_document_id ? " — file ready in the web library for download." : ""}
-        </Text>
+        <Section>
+          <JobResultCard job={job}>
+            {job.output_document_id ? (
+              <ViewOriginalButton
+                document={previewDocument(
+                  job.output_document_id,
+                  `converted.${target === "jpeg" ? "jpg" : target}`,
+                  `.${target === "jpeg" ? "jpg" : target}`,
+                  target === "pdf" ? "application/pdf" : "application/octet-stream"
+                )}
+              />
+            ) : (
+              <Text style={{ color: "#5C564E" }}>Waiting for output…</Text>
+            )}
+          </JobResultCard>
+        </Section>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }
-
-function Action({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={{ borderWidth: 1, borderColor: "#1A1714", paddingVertical: 10, paddingHorizontal: 14 }}>
-      <Text>{label}</Text>
-    </Pressable>
-  );
-}
-
-const primary = { marginTop: 20, backgroundColor: "#9B2C2C", padding: 14 } as const;

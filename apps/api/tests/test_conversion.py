@@ -1,14 +1,11 @@
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from pypdf import PdfReader
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from openpyxl import Workbook
 
 from app.services.conversion import convert_path_to_pdf, images_to_pdf
-from app.models import DocumentCategory
-from app.services.classify import classify_and_extract
 
 
 def test_image_pdf_uses_a4_not_pixel_pages(tmp_path: Path = None):
@@ -38,7 +35,7 @@ def test_docx_keeps_headings_and_order():
     doc = Document()
     doc.add_heading("Quarterly Review", level=1)
     para = doc.add_paragraph()
-    run = para.add_run("Revenue grew ")
+    para.add_run("Revenue grew ")
     bold = para.add_run("12%")
     bold.bold = True
     para.add_run(" year on year.")

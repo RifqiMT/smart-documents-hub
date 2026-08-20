@@ -33,7 +33,7 @@ Inbound work still arrives as mixed attachments. Teams otherwise convert in one 
 - **OCR that classifies.** Twelve document types (passport, invoice, statement, receipt, card, mail, training, ID, contract, medical, printed data, other) with labeled fields.
 - **Nothing dropped on the floor.** Extraction schema `smartdocs.extraction.v2` keeps labeled `information` and leftover `unlabeled` plus full `recognized_text`.
 - **Questions without re-reading.** After readable text exists, an operator with a Groq key can write a brief, ask about parties, dates, and obligations, and generate practice questions to master the topics in the file.
-- **A ledger and a dashboard.** Jobs show status and duration; statistics show volume, confidence buckets, completeness, languages, file types, top fields, and fourteen-day activity.
+- **A ledger and a dashboard.** Jobs show status and duration; statistics show volume, confidence buckets, completeness, languages, file types, job success, library coverage, language-model engagement, top fields, and fourteen-day activity — with a scope for existing, deleted, or all files.
 - **One API, two clients.** Web and mobile share REST, JWT, and job semantics.
 
 Full product brief: [`docs/PRODUCT.md`](./docs/PRODUCT.md). Requirements: [`docs/PRD.md`](./docs/PRD.md).
@@ -49,8 +49,8 @@ Full product brief: [`docs/PRODUCT.md`](./docs/PRODUCT.md). Requirements: [`docs
 | OCR & classify | Extract text, type, fields, JSON | FEAT-OCR, FEAT-CLS, FEAT-EXT |
 | Q&A | Save Groq key → brief → question a file | FEAT-LLM |
 | Practice | Generate questions from a file → answer → track topic mastery | FEAT-QUIZ |
-| Library | List, download, delete originals and outputs | FEAT-LIB |
-| Statistics | Quality and volume for this workspace only | FEAT-STA |
+| Library | Browse, filter, view originals, download, soft-delete | FEAT-LIB |
+| Statistics | Quality, pipeline, engagement; Existing / Deleted / All | FEAT-STA |
 | Mobile capture | Camera / library on iOS and Android | FEAT-MOB |
 
 Catalog: [`docs/FEATURES.md`](./docs/FEATURES.md). Stories: [`docs/USER_STORIES.md`](./docs/USER_STORIES.md).

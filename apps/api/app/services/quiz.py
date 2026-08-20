@@ -25,6 +25,7 @@ class QuizParseError(ValueError):
 
 def parse_quiz_completion(raw: str, count: int = DEFAULT_QUESTION_COUNT) -> Tuple[List[str], List[dict]]:
     """Parse a Groq completion into topics and stored question rows."""
+    count = min(max(count, MIN_QUESTIONS), MAX_QUESTIONS)
     payload = _load_json(raw)
     topics = _string_list(payload.get("topics"))
     items = payload.get("questions")

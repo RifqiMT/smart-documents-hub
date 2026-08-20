@@ -13,7 +13,9 @@ export type Document = {
   extension: string;
   size_bytes: number;
   kind: string;
+  page_count?: number | null;
   has_ocr: boolean;
+  ocr_category?: string | null;
   created_at: string;
 };
 
@@ -34,6 +36,7 @@ export type OcrResult = {
   word_count: number;
   category: string;
   category_confidence: number;
+  category_scores?: Record<string, number>;
   fields: Record<string, unknown>;
   extracted?: Record<string, unknown>;
   completeness: number;
@@ -98,15 +101,75 @@ export type DocumentQuiz = {
   };
 };
 
+export type StatsScope = "existing" | "deleted" | "all";
+
 export type StatsOverview = {
+  scope: StatsScope;
+  scope_counts: {
+    existing: number;
+    deleted: number;
+    all: number;
+  };
   total_documents: number;
   total_pdfs: number;
   total_ocr_jobs: number;
+  total_storage_bytes: number;
   avg_ocr_confidence: number;
   avg_completeness: number;
-  categories: { category: string; count: number; avg_confidence: number; avg_completeness: number }[];
-  confidence_buckets: Record<string, number>;
+  avg_processing_ms: number;
+  languages: Record<string, number>;
   file_types: Record<string, number>;
+  categories: {
+    category: string;
+    count: number;
+    avg_confidence: number;
+    avg_completeness: number;
+    avg_word_count?: number;
+  }[];
+  timeline: {
+    date: string;
+    uploads: number;
+    conversions: number;
+    merges: number;
+    ocr_jobs: number;
+  }[];
+  top_fields: { field: string; count: number }[];
+  confidence_buckets: Record<string, number>;
+  jobs: {
+    total: number;
+    convert: number;
+    merge: number;
+    ocr: number;
+    completed: number;
+    failed: number;
+    queued: number;
+    processing: number;
+    success_rate: number;
+    avg_convert_ms: number;
+    avg_merge_ms: number;
+    avg_ocr_ms: number;
+  };
+  library: {
+    with_ocr: number;
+    ocr_coverage: number;
+    avg_size_bytes: number;
+    total_pages: number;
+    kinds: Record<string, number>;
+  };
+  ocr_volume: {
+    total_words: number;
+    total_chars: number;
+    avg_words: number;
+    avg_pages: number;
+    avg_category_confidence: number;
+  };
+  engagement: {
+    documents_with_brief: number;
+    documents_with_chat: number;
+    documents_with_quiz: number;
+    chat_messages: number;
+  };
+  top_entity_types: { type: string; count: number }[];
 };
 
 export async function getToken() {
@@ -153,13 +216,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  register: (name: string, email: string, password: string) =>
-    request<{ access_token: string }>("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ name, email, password }),
-    }),
   me: () => request<{ name: string; email: string }>("/auth/me"),
   documents: () => request<Document[]>("/documents"),
+  document: (id: string) => request<Document>(`/documents/${id}`),
+  deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),
+  deleteDocuments: (document_ids: string[]) =>
+    request<{ deleted: number }>("/documents/bulk-delete", {
+      method: "POST",
+      body: JSON.stringify({ document_ids }),
+    }),
+  documentText: (id: string) =>
+    request<{ document_id: string; text: string; available: boolean }>(`/documents/${id}/text`),
   upload: async (uri: string, name: string, mime: string) => {
     const form = new FormData();
     form.append("files", { uri, name, type: mime } as unknown as Blob);
@@ -170,7 +237,8 @@ export const api = {
   merge: (document_ids: string[]) => enqueue("/jobs/merge", { document_ids }),
   ocr: (document_id: string) => enqueue("/jobs/ocr", { document_id }),
   ocrResult: (id: string) => request<OcrResult>(`/ocr/${id}`),
-  stats: () => request<StatsOverview>("/stats/overview"),
+  stats: (scope: StatsScope = "existing") =>
+    request<StatsOverview>(`/stats/overview?scope=${encodeURIComponent(scope)}`),
   groqSettings: () => request<GroqSettings>("/settings/groq"),
   saveGroqSettings: (body: { api_key?: string; model?: string }) =>
     request<GroqSettings>("/settings/groq", { method: "PUT", body: JSON.stringify(body) }),

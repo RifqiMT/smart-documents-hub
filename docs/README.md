@@ -1,9 +1,9 @@
 # Smart Documents Hub — Product Documentation Set
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0 plus Unreleased (practice questions; Groq production catalog)  
+**Version:** 1.0.0 plus Unreleased (practice, Groq catalog, preview, soft delete, statistics scope)  
 **Audience:** Product, engineering, design, operations, and compliance stakeholders  
-**Status:** Current as of 19 August 2026 (web console, Expo mobile clients, and FastAPI core)
+**Status:** Current as of 20 August 2026 (web console, Expo mobile clients, and FastAPI core)
 
 This folder is the canonical product documentation set for Smart Documents Hub. It describes what the product is, who it serves, how it behaves, which variables and metrics it exposes, and the limits that govern further development.
 
@@ -39,7 +39,7 @@ Use the root [README](../README.md) for installation and day-to-day engineering.
 
 ## Product in one paragraph
 
-Smart Documents Hub is a workspace for turning inbound files into usable packets and structured facts. Operators upload images and office documents, convert or merge them into PDF (or export PDF into office and image formats), run OCR with document-type classification, download a complete extraction JSON file, optionally write a language-model brief, ask questions about a file, and generate practice questions to master its topics. The same FastAPI service powers a Next.js console and an Expo iOS/Android app. Workspace statistics show volume, category mix, OCR confidence, completeness, languages, file types, and fourteen-day activity.
+Smart Documents Hub is a workspace for turning inbound files into usable packets and structured facts. Operators upload images and office documents, convert or merge them into PDF (or export PDF into office and image formats), run OCR with document-type classification, download a complete extraction JSON file, optionally write a language-model brief, ask questions about a file, and generate practice questions to master its topics. Convert and merge outputs are classified automatically so they are ready for Q&A and Practice. The same FastAPI service powers a Next.js console and an Expo iOS/Android app. Workspace statistics show volume, quality, job pipeline, library composition, OCR text volume, language-model engagement, and fourteen-day activity, with a scope toggle for existing, deleted, or all files.
 
 ---
 
@@ -55,8 +55,8 @@ Smart Documents Hub is a workspace for turning inbound files into usable packets
 | OCR | Web `/app/ocr`; mobile OCR | Extract, classify, copy/download JSON |
 | Q&A | Web `/app/ask`; mobile Q&A; document detail | Brief a file and ask about it |
 | Practice | Web `/app/practice`; mobile Q&A Practice mode; document detail | Generate questions from a file and master its topics |
-| Library | Web `/app/documents` and `/app/documents/[id]` | Browse, download, delete, inspect OCR, ask |
-| Statistics | Web `/app/stats`; mobile Stats | Operational dashboards |
+| Library | Web `/app/documents` and `/app/documents/[id]`; mobile Library tab and `/document/[id]` | Browse, filter, **Details**, **view originals**, download, soft-delete, inspect OCR, ask |
+| Statistics | Web `/app/stats`; mobile Stats | Operational dashboards with Existing / Deleted / All scope |
 | Settings | Web `/app/settings`; mobile Settings | Groq API key and model |
 | API | `http://localhost:8000/docs` | OpenAPI for the same capabilities |
 

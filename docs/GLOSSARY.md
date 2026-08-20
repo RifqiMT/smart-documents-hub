@@ -17,6 +17,8 @@ Terms below are used across the documentation set. Variable-level definitions li
 | **Grounded** | Model output may use only the supplied file. |
 | **Job** | Persisted convert, merge, or OCR unit of work. |
 | **Kind** | Role of a `Document` (`original`, `pdf`, `merged_pdf`, `converted`, …). |
+| **Soft delete** | Hide a library file: set `deleted_at`, remove blob and preview cache; keep OCR and language-model rows for statistics. There is no restore API. |
+| **Scope** | Statistics slice: `existing`, `deleted`, or `all`. |
 | **Merge** | Job that concatenates sources into one PDF in operator order. |
 | **MRZ** | Machine-readable zone on a passport. |
 | **Native PDF text** | Embedded text extracted without raster OCR. |

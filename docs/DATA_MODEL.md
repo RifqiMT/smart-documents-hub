@@ -47,6 +47,7 @@ erDiagram
     int page_count
     string source_job_id
     datetime created_at
+    datetime deleted_at
   }
 
   jobs {
@@ -150,7 +151,7 @@ One row per operator. Email unique, indexed. `groq_model` default `openai/gpt-os
 
 ### documents
 
-Every upload and every convert/merge output. `has_ocr` is **not** a column; it is computed in `DocumentOut`.
+Every upload and every convert/merge output. `has_ocr` and `ocr_category` are **not** columns; they are computed in `DocumentOut` from the related `OcrResult`. `deleted_at` is nullable: `NULL` means the file is in the active library; a timestamp means it is **soft-deleted** (hidden from list/GET; blob removed; OCR and language-model rows kept for statistics).
 
 ### jobs
 
@@ -183,7 +184,8 @@ Not relational, but part of the data model:
   {user_id}/
     originals/{document_id}{extension}
     outputs/{job_id}{extension}
-    tmp/                      # ephemeral
+    previews/{document_id}.pdf    # cached Office → PDF for in-app view
+    tmp/                          # ephemeral
 ```
 
 ---
@@ -191,7 +193,7 @@ Not relational, but part of the data model:
 ## 5. Indexes
 
 - `users.email` unique index
-- `documents.user_id`
+- `documents.user_id`, `documents.deleted_at`
 - `jobs.user_id`, `jobs.type`, `jobs.status`
 - `ocr_results.user_id`, `ocr_results.document_id` unique, `ocr_results.category`
 - `document_insights.user_id`, unique `document_id`
@@ -206,7 +208,7 @@ Not relational, but part of the data model:
 | --- | --- |
 | Register | `users` |
 | Upload | `documents` + blob |
-| Convert/merge success | `jobs` update + output `documents` + blob |
+| Convert/merge success | `jobs` update + output `documents` + blob + `ocr_results` on output (best-effort) |
 | Convert/merge failure | `jobs.status=failed`, `error_message` |
 | OCR success | `ocr_results` replace + `jobs` update |
 | Save Groq key | `users.groq_api_key_encrypted` |
@@ -215,6 +217,6 @@ Not relational, but part of the data model:
 | Generate quiz | `document_quizzes` upsert |
 | Answer quiz | append attempt on `document_quizzes.questions` JSON |
 | Reset quiz | clear attempts on the same questions |
-| Delete document | blob, OCR, insight, chat, quiz, job output pointer |
+| Soft-delete document | `deleted_at` set; blob and preview PDF removed; OCR / insight / chat / quiz rows **kept** |
 
-There are no soft deletes in 1.0.0.
+Library list and document GET omit rows where `deleted_at` is not null (404). Statistics can include them via `scope=deleted` or `scope=all`. There is no restore API in this version.

@@ -13,12 +13,31 @@ Product documentation for the current version lives in [`docs/`](./docs/README.m
 ### Added
 
 - Practice questions generated from an imported file (Groq JSON, 4–16 questions, default 8). Operators answer multiple-choice and short questions, see a file-grounded explanation after each attempt, and track topic mastery (80% on the latest try). Web: `/app/practice` and document detail. Mobile: Practice mode on the Q&A tab.
-- API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted. Delete document cascades the quiz row (`document_quizzes`).
-- Product documentation refresh (19 August 2026) covering practice formulas, Groq catalog, metrics, guardrails, and traceability.
+- API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted.
+- Library **filters** on web and mobile: search, kind, format, classified type, OCR presence, and sort (newest, oldest, name, size). Filtering is client-side on the operator’s library list.
+- **Statistics scope** toggle: Existing (active library), Deleted (soft-removed files), or All. Query `GET /stats/overview?scope=existing|deleted|all`. Nested job, library, OCR-volume, engagement (brief / Q&A / practice), and top-entity metrics ship on the same payload.
+- Product documentation refresh (20 August 2026) covering soft delete, statistics scope, library filters, expanded metrics, design tokens, guardrails, and traceability.
 
 ### Changed
 
+- **Document preview:** View dialogs portal to `document.body` so they sit above animated workspace sections. Office files (DOC/DOCX, XLS/XLSX, PPT/PPTX, ODT/ODS/ODP, RTF, TXT, CSV) open as a cached PDF via `GET /documents/{id}/preview-pdf`, with an extracted-text fallback and slide/sheet sections. Ask and Practice panels use tighter flex scrolling so chat and practice headers no longer overlap the preview.
+- **Convert and merge outputs** are automatically read, classified, and stored with an `OcrResult` (same pipeline as OCR) so library outputs show a document type and work in Q&A and Practice without a manual OCR step.
+- **Library delete is a soft delete.** `DELETE /documents/{id}` and `POST /documents/bulk-delete` set `deleted_at`, remove the stored blob and cached preview PDF, and hide the file from the library (subsequent GET is 404). Metadata, OCR, brief, chat, and practice rows remain so Statistics can still report Deleted and All scopes. Confirm dialogs gate destructive actions on web.
 - Groq production catalog is now GPT-OSS 120B (default), GPT-OSS 20B, and Qwen 3.6 27B. Retired Llama 3.x, Llama 4 Scout, and Gemma 2 ids alias to those models. Fallback order after the chosen id: `openai/gpt-oss-20b`, then `qwen/qwen3.6-27b`. JSON-mode practice generation retries without `response_format` if Groq rejects JSON mode.
+- Web and mobile type is now **Manrope** (same family as [UMKM Hub](https://umkm-hub-web.vercel.app/)), with ~1rem cards, ~0.65rem controls, and soft lift shadows. Q&A, practice, OCR, library, and settings panels share the rounded card system.
+- Operators can **view originals in the workspace** without downloading: `GET /documents/{id}/view` streams inline; PDFs and images open in the console or a preview dialog; Word/Excel/text show native extract. Mobile **View original** shows images and text in-app and opens other formats in the device viewer from cache.
+- Workspace canvas no longer caps at 1180px. Feature pages use the full width beside the rail, with tighter side padding and a two-column desk (files + actions) from `lg`.
+- Workspace chrome groups navigation (Desk / Process / Read / Workspace), shows an operator initial, and a Groq “Model on” chip. File type marks, numbered steps, and denser empty states land on Convert, Merge, OCR, Library, Q&A, Practice, and the landing page. Mobile Home uses action tiles for the same shortcuts.
+- Cards now share a **header / body / footer** layout: stamp kicker, title, supporting line, and a paper-tinted head. Stat and shortcut cards lift on hover with a stamp hairline. Mobile cards match (header strip, soft shadow, action-tile mark).
+- OCR classification and extraction now use **per-type evidence and extractors** (passport MRZ, bank transactions, receipt lines, ID/NRIC, contract parties, mail headers, training, medical, cards) instead of a single keyword table. Invoices keep the existing gated scorer.
+- Classified **document type** is shown in the apps: OCR result title and score mix, library column, Q&A/practice file lists, document detail, overview OCR jobs, and mobile OCR/Q&A. `DocumentOut.ocr_category` carries the type on list and detail.
+- Classification is confirmed against a **versioned gold-example set** per type. Weak keyword hits that do not look like those examples are dropped, so a mention of a document type is not treated as that document.
+- Library **View** opens every supported original in the workspace: PDFs in-page, images (including HEIC/TIFF via a JPEG still), and Word/Excel/PowerPoint/OpenDocument/CSV/text as native extract. `GET /documents/{id}/preview` serves the image still.
+- Library **Details** surfaces file metadata and OCR status from the library list (web Details action; mobile Library tab → detail screen).
+- **UI refresh** across web and mobile feature pages: hero headers, animated section stacks, improved upload zones, stat grids, format pickers, file lists, segmented controls, and responsive desk layouts while keeping the documentary palette.
+- **Skeleton loaders** on Overview, Library, document detail, Q&A, Practice (web), and Home, Library, Stats, document detail (mobile) while data is fetching.
+- **Job completion feedback**: result cards pulse with a forest accent when convert/merge jobs finish; busy states show a subtle pulse label during processing.
+- **Tablet desk layout**: two-column process screens from `md` breakpoint with a sticky action rail, before expanding on large desktops.
 
 ---
 

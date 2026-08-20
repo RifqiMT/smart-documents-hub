@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence
+from typing import List, Sequence
 
 from sqlalchemy.orm import Session
 
@@ -29,13 +29,10 @@ from .storage import storage
 logger = logging.getLogger(__name__)
 
 
-def enqueue_job(db: Session, job: Job, runner: Optional[Callable[[str], None]] = None) -> Job:
+def enqueue_job(db: Session, job: Job) -> Job:
     db.add(job)
     db.commit()
     db.refresh(job)
-    if runner:
-        runner(job.id)
-        return job
     if get_settings().worker_queue and _push_queue(job.id):
         return job
     process_job(db, job.id)
@@ -86,7 +83,7 @@ def process_job(db: Session, job_id: str) -> None:
 def _owned_documents(db: Session, user_id: str, ids: Sequence[str]) -> List[Document]:
     docs = (
         db.query(Document)
-        .filter(Document.user_id == user_id, Document.id.in_(list(ids)))
+        .filter(Document.user_id == user_id, Document.id.in_(list(ids)), Document.deleted_at.is_(None))
         .all()
     )
     by_id = {doc.id: doc for doc in docs}
@@ -144,6 +141,7 @@ def _run_convert(db: Session, job: Job) -> None:
             "target": target,
             "output_filename": dest_name,
         }
+        _try_classify_output(db, job, output)
     finally:
         for path in tmp_files:
             path.unlink(missing_ok=True)
@@ -180,13 +178,14 @@ def _run_merge(db: Session, job: Job) -> None:
             pdf_paths.append(tmp)
             tmp_files.append(tmp)
 
-        dest_name = (job.meta or {}).get("filename") or _default_pdf_name(docs, "merged")
+        dest_name = (job.meta or {}).get("filename") or _default_pdf_name(docs)
         dest_key = f"{job.user_id}/outputs/{job.id}.pdf"
         dest = storage.path_for(dest_key)
         pages = merge_pdfs(pdf_paths, dest)
         output = _save_output(db, job, dest_key, dest_name, dest, DocumentKind.MERGED_PDF, pages)
         job.output_document_id = output.id
         job.meta = {**(job.meta or {}), "page_count": pages, "source_count": len(docs)}
+        _try_classify_output(db, job, output)
     finally:
         for path in tmp_files:
             if path.exists():
@@ -196,6 +195,11 @@ def _run_merge(db: Session, job: Job) -> None:
 def _run_ocr(db: Session, job: Job) -> None:
     docs = _owned_documents(db, job.user_id, job.input_document_ids)
     document = docs[0]
+    apply_ocr_to_document(db, job, document)
+
+
+def apply_ocr_to_document(db: Session, job: Job, document: Document) -> OcrResult:
+    """Extract text, classify, and persist OcrResult for a document."""
     source = storage.path_for(document.storage_key)
     text, confidence, page_count, provider = run_ocr(source)
     extraction = classify_and_extract(text)
@@ -256,6 +260,21 @@ def _run_ocr(db: Session, job: Job) -> None:
         "word_count": len(words),
         "page_count": page_count,
     }
+    return result
+
+
+def _try_classify_output(db: Session, job: Job, document: Document) -> None:
+    """Classify convert/merge outputs like OCR so Q&A and Practice can use them immediately."""
+    try:
+        apply_ocr_to_document(db, job, document)
+    except Exception as exc:
+        logger.warning(
+            "Could not classify output document %s after %s job %s: %s",
+            document.id,
+            job.type.value,
+            job.id,
+            exc,
+        )
 
 
 def _safe_lang(text: str) -> str:
@@ -290,7 +309,7 @@ def _save_output(
     return output
 
 
-def _default_pdf_name(docs: Sequence[Document], suffix: str) -> str:
+def _default_pdf_name(docs: Sequence[Document]) -> str:
     return _default_export_name(docs, "pdf")
 
 

@@ -19,10 +19,10 @@ from .seed import seed_demo_user
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness. Public. Does not probe Redis, storage, or Groq."},
     {"name": "auth", "description": "Register, login, and the current operator profile."},
-    {"name": "documents", "description": "Upload, list, download, and delete workspace files."},
+    {"name": "documents", "description": "Upload, list, view, preview, download, and soft-delete workspace files."},
     {"name": "jobs", "description": "Convert, merge, and OCR jobs, including status polling."},
     {"name": "ocr", "description": "Classified extraction results and smartdocs.extraction.v2 JSON export."},
-    {"name": "stats", "description": "Workspace-scoped volume, quality, mix, and fourteen-day activity."},
+    {"name": "stats", "description": "Workspace-scoped volume, quality, mix, pipeline, engagement, and fourteen-day activity. Query scope=existing|deleted|all."},
     {"name": "llm", "description": "Optional Groq settings, file briefs, grounded Q&A, and practice questions."},
 ]
 
@@ -61,6 +61,23 @@ def ensure_user_llm_columns() -> None:
         for statement in statements:
             conn.execute(text(statement))
 
+
+def ensure_document_deleted_at_column() -> None:
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    if "documents" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("documents")}
+    if "deleted_at" in columns:
+        return
+    with engine.begin() as conn:
+        if engine.dialect.name == "sqlite":
+            conn.execute(text("ALTER TABLE documents ADD COLUMN deleted_at DATETIME"))
+        else:
+            conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_documents_deleted_at ON documents (deleted_at)"))
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 settings = get_settings()
 
@@ -71,7 +88,7 @@ app = FastAPI(
         "Operations workspace API: convert images and office files, merge ordered packets, "
         "run OCR with document classification, export smartdocs.extraction.v2 JSON, "
         "optionally brief, question, and generate practice questions for a file with a per-operator Groq key, and review "
-        "workspace statistics. Product documentation: docs/ in the repository."
+        "workspace statistics (existing, deleted, or all). Product documentation: docs/ in the repository."
     ),
     openapi_tags=OPENAPI_TAGS,
 )
@@ -99,6 +116,7 @@ def on_startup() -> None:
     Base.metadata.create_all(bind=engine)
     ensure_extracted_column()
     ensure_user_llm_columns()
+    ensure_document_deleted_at_column()
     if settings.demo_seed:
         db = SessionLocal()
         try:

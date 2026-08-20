@@ -84,12 +84,12 @@ Contexts: office browser (desktop/tablet), iOS/Android with camera, local develo
 - Convert job with selectable export target.
 - Merge job with operator-defined order.
 - OCR job with classification, field extraction, completeness, JSON export.
-- Document library: list, get, download, delete (cascade OCR, insight, chat, quiz).
+- Document library: list, get, view originals in-app, native text, download, filter (client), soft-delete one or many (blob removed; metadata retained for stats).
 - Groq settings: save (validated), clear, model choice.
 - Document brief create/get; document chat list/ask; practice quiz generate/answer/reset.
-- Health endpoint; stats overview.
+- Health endpoint; stats overview with existing / deleted / all scope and nested job, library, OCR-volume, and engagement metrics.
 - Web console matching the journeys above.
-- Mobile tabs: Home, Convert, Merge, OCR, Q&A (Ask / Practice), Stats, Settings.
+- Mobile tabs: Home, Convert, Merge, OCR, Q&A (Ask / Practice), Library, Stats, Settings.
 - SQLite and PostgreSQL; optional Redis worker; local object storage.
 - Demo seed user.
 
@@ -124,8 +124,12 @@ Requirements use MoSCoW. **M** = must (shipped), **S** = should (shipped if note
 | FR-DOC-03 | Reject files larger than `MAX_UPLOAD_MB` | M | HTTP 413 |
 | FR-DOC-04 | List documents for the current operator only, newest first | M | Another user’s files never appear |
 | FR-DOC-05 | Download streams the stored bytes with original filename | M | 404 if the blob is missing |
-| FR-DOC-06 | Delete removes the blob, OCR row, insight, chat, quiz, and nulls job output pointers | M | HTTP 204; subsequent GET is 404 |
+| FR-DOC-06 | Delete is a **soft delete**: set `deleted_at`, remove the blob and cached preview PDF, hide the row from the library | M | HTTP 204; subsequent GET/list is 404; OCR, brief, chat, and quiz rows remain for statistics |
 | FR-DOC-07 | `has_ocr` is true when an `OcrResult` exists for the document | M | Library and detail reflect OCR state |
+| FR-DOC-08 | Operators can view the original file in the workspace without downloading it | M | `GET /documents/{id}/view` is inline; `/preview` JPEG for images; `/preview-pdf` for Office pages; web/mobile show PDF, images, and native office/text |
+| FR-DOC-09 | Operators can soft-delete one or many owned documents in one request | M | `POST /documents/bulk-delete` returns `{ deleted: N }`; unknown ids 404 |
+| FR-DOC-10 | Operators can read native text of an office or text original without running OCR | M | `GET /documents/{id}/text` returns `{ document_id, text, available }` |
+| FR-DOC-11 | Library list can be filtered and sorted on the client | M | Search, kind, format, category, OCR yes/no, sort; web `LibraryFilters`, mobile `libraryFilters.ts` |
 
 Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .jfif .pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .rtf .txt .csv`.
 
@@ -153,6 +157,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-CVT-05 | Multiple convert sources are merged to PDF before export | M | One output document |
 | FR-CVT-06 | Merge keeps operator order; consecutive images batch into PDF | M | Packet page order matches selection order |
 | FR-CVT-07 | Output documents are stored under `{user_id}/outputs/` with kind `pdf`, `merged_pdf`, or `converted` | M | Downloadable from the library |
+| FR-CVT-08 | Convert and merge outputs are classified with the same OCR pipeline when readable text exists | S | Output `has_ocr` and `ocr_category` are set; failure to classify does not fail the job |
 
 ### 6.5 OCR and extraction
 
@@ -190,13 +195,19 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 
 | ID | Requirement | Priority | Acceptance |
 | --- | --- | --- | --- |
-| FR-STA-01 | Overview includes document, PDF, OCR job, and storage totals | M | `/stats/overview` |
-| FR-STA-02 | Averages: OCR confidence, completeness, processing milliseconds | M | Mean of non-null values |
+| FR-STA-01 | Overview includes document, PDF, OCR job, and storage totals for the active **scope** | M | `/stats/overview`; default `scope=existing` |
+| FR-STA-02 | Averages: OCR confidence, completeness, processing milliseconds | M | Mean of non-null values in scope |
 | FR-STA-03 | Languages and file types as histograms | M | Keys are language codes / extensions |
 | FR-STA-04 | Per-category count and averages | M | Sorted by count descending |
 | FR-STA-05 | Top 12 field names by occurrence | M | From `OcrResult.fields` keys |
 | FR-STA-06 | Confidence buckets: high ≥ 0.8, medium ≥ 0.5, else low | M | Counts only |
 | FR-STA-07 | Timeline of last 14 UTC days: uploads, conversions, merges, OCR jobs | M | Zero-filled days included |
+| FR-STA-08 | Operators can switch statistics between existing, deleted, and all documents | M | Query `scope`; `scope_counts` reports each option |
+| FR-STA-09 | Job pipeline metrics: counts by type and status, success rate, average duration by type | M | `StatsOverview.jobs` |
+| FR-STA-10 | Library composition: OCR coverage, average size, total pages, kind histogram | M | `StatsOverview.library` |
+| FR-STA-11 | OCR text volume and average category confidence | M | `StatsOverview.ocr_volume` |
+| FR-STA-12 | Language-model engagement: briefs, Q&A documents/messages, practice sets in scope | M | `StatsOverview.engagement` |
+| FR-STA-13 | Top 10 entity types by occurrence | M | `StatsOverview.top_entity_types` |
 
 ### 6.8 Clients
 
@@ -209,7 +220,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-WEB-05 | OCR UI copy and download JSON | M | Clipboard + attachment download |
 | FR-WEB-06 | Statistics page charts timeline, categories, types, languages, buckets | M | Recharts |
 | FR-WEB-07 | Unauthenticated `/app` redirects to login | M | Token check in layout |
-| FR-MOB-01 | Tabs: Home, Convert, Merge, OCR, Q&A, Stats, Settings | M | Expo Router tabs |
+| FR-MOB-01 | Tabs: Home, Convert, Merge, OCR, Q&A, Library, Stats, Settings | M | Expo Router tabs |
 | FR-MOB-02 | Camera and photo library permissions for capture | M | `app.json` usage strings |
 | FR-MOB-03 | API base URL configurable via `EXPO_PUBLIC_API_URL` | M | LAN / emulator documented |
 
@@ -220,7 +231,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-OPS-01 | `GET /health` returns status ok and app name | M | No auth |
 | FR-OPS-02 | CORS origins from `CORS_ORIGINS` plus localhost/LAN regex | M | Web and Expo origins |
 | FR-OPS-03 | Docker Compose runs Postgres, Redis, API, worker, web | M | `docker compose up --build` |
-| FR-OPS-04 | Startup creates tables and additive columns (`extracted`, Groq columns) | M | SQLite and Postgres paths |
+| FR-OPS-04 | Startup creates tables and additive columns (`extracted`, Groq columns, `documents.deleted_at`) | M | SQLite and Postgres paths |
 
 ---
 
@@ -239,7 +250,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | NFR-09 | SQLAlchemy pool_pre_ping for Postgres | `db.py` |
 | NFR-10 | Production `SECRET_KEY` must be changed | README + guardrails |
 | NFR-11 | Redis port must not be public | README + guardrails |
-| NFR-12 | Tests cover classify, conversion targets, OCR layout, Groq settings/chat | `apps/api/tests/` |
+| NFR-12 | Tests cover classify, conversion targets, OCR layout, Groq settings/chat, quiz, documents, jobs, and stats | `apps/api/tests/` |
 
 ---
 
@@ -248,13 +259,15 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | ID | Requirement |
 | --- | --- |
 | UX-01 | Visual language: paper background `#EFE7D9`, ink `#1A1714`, stamp `#9B2C2C`, forest `#1F4D3A` |
-| UX-02 | Display serif Fraunces; UI sans Public Sans |
+| UX-02 | Manrope for headings and body (web `next/font`, mobile Expo Google Fonts); tight tracking on titles |
 | UX-03 | Dark sidebar `#221e1a` with paper text; active nav inverts to paper/ink |
 | UX-04 | Primary destructive/accent actions use stamp (OCR extract, landing CTA) |
 | UX-05 | Ink filled buttons for convert/confirm; outline ink for secondary |
 | UX-06 | Copy is operational English (“Write a brief”, “The file does not say”), not chatbot marketing |
 | UX-07 | Errors surface the API `detail` string in stamp color |
 | UX-08 | Mobile tab bar uses paper background, stamp active tint |
+| UX-09 | Cards use ~1rem radius and soft lift (`shadow-soft` / `shadow-lift`); do not add heavy drop shadows |
+| UX-10 | Destructive library actions use a confirm dialog before calling delete |
 
 Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
 
@@ -267,8 +280,9 @@ Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
 | DR-01 | All documents, jobs, OCR, insights, and chat rows include `user_id` and are filtered by it |
 | DR-02 | Object keys are prefixed with `user_id` |
 | DR-03 | Language-model keys are encrypted at rest; API returns only a hint |
-| DR-04 | Chat and briefs persist for the operator until the document is deleted |
+| DR-04 | Chat, briefs, and practice rows persist after soft delete so Deleted-scope statistics remain meaningful; they are not reachable via library GET |
 | DR-05 | No analytics SDK ships in 1.0.0; stats are computed from the operator’s own tables |
+| DR-06 | Soft delete removes stored bytes; it does not purge OCR or language-model rows |
 
 ---
 
@@ -297,11 +311,11 @@ Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
 
 ## 12. Release criteria (1.0.0)
 
-- [x] Auth, upload, convert, merge, OCR, stats, settings, brief, Q&A available on API and web.
-- [x] Mobile tabs cover the same jobs.
+- [x] Auth, upload, convert, merge, OCR, stats, settings, brief, Q&A, practice available on API and web.
+- [x] Mobile tabs cover the same jobs, including Library.
 - [x] Docker Compose starts the production-shaped stack.
 - [x] Extraction schema versioned as `smartdocs.extraction.v2`.
-- [x] API tests for classify, conversion, OCR layout, and LLM router.
+- [x] API tests for classify, conversion, OCR layout, LLM, quiz, documents, jobs, and stats.
 - [x] Product documentation set in `docs/` aligned with source.
 
 ---

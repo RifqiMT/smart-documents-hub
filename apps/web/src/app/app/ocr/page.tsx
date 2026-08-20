@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { DocumentList, Uploader } from "../Uploader";
 import { api, downloadExtractedJson, type Document, type OcrResult } from "@/lib/api";
-import { displayExtracted, pct, prettyCategory } from "@/lib/format";
+import { displayExtracted, pct, prettyCategory, rankedCategoryScores } from "@/lib/format";
+import { ScanText } from "lucide-react";
+import { Alert, BusyOverlay, Card, FeatureSection, PageHeader } from "@/components/ui";
+import { DocumentViewer } from "@/components/DocumentViewer";
+import { StepLabel } from "@/components/files";
 
 export default function OcrPage() {
   const [docs, setDocs] = useState<Document[]>([]);
@@ -28,7 +32,11 @@ export default function OcrPage() {
       if (job.status === "failed") {
         throw new Error(job.error_message || "OCR failed");
       }
-      setResult(await api.ocrResult(id));
+      const ocr = await api.ocrResult(id);
+      setResult(ocr);
+      setDocs((prev) =>
+        prev.map((doc) => (doc.id === id ? { ...doc, has_ocr: true, ocr_category: ocr.category } : doc))
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "OCR failed");
     } finally {
@@ -48,63 +56,117 @@ export default function OcrPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">OCR & classification</h1>
-      <p className="mt-2 max-w-2xl text-ink/70">
-        Extract structured information from any document — passports, invoices, statements,
-        receipts, cards, mail, contracts, medical notes, training material, and other files.
-        Labeled fields, sections, lists, unlabeled leftover text, and the full recognized
-        text are written into the JSON so the imported file is documented end to end.
-      </p>
-      <div className="mt-8">
-        <Uploader label="Upload a document or image" multiple={false} onUploaded={onUploaded} />
-      </div>
-      <DocumentList documents={docs} selected={selected} onToggle={(id) => setSelected([id])} />
-      <button
-        onClick={run}
-        disabled={busy || !selected.length}
-        className="mt-6 bg-stamp px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50"
-      >
-        {busy ? "Reading…" : "Extract & categorize"}
-      </button>
-      {error ? <p className="mt-3 text-sm text-stamp">{error}</p> : null}
+      <PageHeader
+        kicker="OCR"
+        title="OCR & classification"
+        description="Extract structured information from scans and office files, classify the document type, and write labeled fields plus full text into JSON."
+        icon={ScanText}
+        highlights={["Passports & IDs", "Invoices & receipts", "Bank statements", "Contracts & mail"]}
+        steps={["Upload a document", "Extract & classify", "Copy or download JSON"]}
+      />
+      <FeatureSection className="desk" delay={1}>
+        <div className="desk-main">
+          <StepLabel n={1} label="Files" />
+          <div className="mt-2">
+            <Uploader label="Upload a document or image" multiple={false} onUploaded={onUploaded} />
+            <DocumentList documents={docs} selected={selected} onToggle={(id) => setSelected([id])} />
+          </div>
+        </div>
+        <aside className="file-rail panel-stack">
+          <StepLabel n={2} label="Extract" />
+          <Card
+            kicker="Extract"
+            title="Classify"
+            description={selectedDoc ? selectedDoc.original_filename : "Upload a file, then extract structured JSON."}
+            footer={
+              <button onClick={run} disabled={busy || !selected.length} className="btn-stamp w-full">
+                {busy ? "Reading…" : "Extract & categorize"}
+              </button>
+            }
+          >
+            <p className="text-sm leading-relaxed text-ink/60">
+              {selectedDoc
+                ? "Labeled fields, leftover text, and the full recognized page are written into JSON."
+                : "Choose a file on the left, then extract."}
+            </p>
+            <Alert>{error}</Alert>
+            {busy ? <BusyOverlay label="Reading and classifying…" /> : null}
+          </Card>
+          {selectedDoc ? (
+            <Card kicker="Original" title={selectedDoc.original_filename} flush padding={false}>
+              <DocumentViewer document={selectedDoc} className="rounded-none" />
+            </Card>
+          ) : null}
+        </aside>
+      </FeatureSection>
 
       {result ? (
-        <div className="mt-10 space-y-6">
-          <section className="border border-ink/10 bg-white p-5">
-            <p className="text-xs uppercase tracking-[0.2em] text-stamp">{prettyCategory(result.category)}</p>
-            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-serif text-3xl">Extracted JSON</h2>
-              <div className="flex gap-2">
-                <button onClick={copyJson} className="border border-ink px-3 py-1.5 text-sm">
+        <FeatureSection className="section-stack-lg" delay={2}>
+          <StepLabel n={3} label="Result" />
+          <Card
+            kicker="Document type"
+            title={prettyCategory(result.category || "other")}
+            description={
+              <>
+                {typeof result.extracted?.summary === "string" ? result.extracted.summary : prettyCategory(result.category || "other")}
+                {" · "}
+                Type confidence {pct(result.category_confidence)} · OCR {pct(result.confidence)} · completeness{" "}
+                {pct(result.completeness)} · {result.language} · {result.word_count} words
+              </>
+            }
+            actions={
+              <>
+                <button onClick={copyJson} className="btn-ghost px-3 py-1.5">
                   {copied ? "Copied" : "Copy JSON"}
                 </button>
                 <button
-                  className="bg-ink px-3 py-1.5 text-sm text-paper"
+                  className="btn-ink px-3 py-1.5"
                   onClick={() =>
                     downloadExtractedJson(result.document_id, selectedDoc?.original_filename || "document.json")
                   }
                 >
                   Download .json
                 </button>
-              </div>
-            </div>
-            <p className="mt-2 text-sm text-ink/60">
-              {typeof result.extracted?.summary === "string" ? result.extracted.summary : prettyCategory(result.category)}
-              {" · "}
-              Confidence {pct(result.confidence)} · completeness {pct(result.completeness)} · {result.language} ·{" "}
-              {result.word_count} words
-            </p>
-            <pre className="mt-4 max-h-[560px] overflow-auto whitespace-pre bg-paper/70 p-4 text-[13px] leading-relaxed text-ink">
+              </>
+            }
+          >
+            <TypeMix scores={result.category_scores} winner={result.category} />
+            <pre className="mt-4 max-h-[min(50vh,560px)] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-paper/70 p-3 text-[12px] leading-relaxed text-ink sm:p-4 sm:text-[13px] sm:whitespace-pre">
               {jsonText}
             </pre>
-          </section>
+          </Card>
 
           <DocumentBody result={result} />
+          {asRecords(result.extracted?.line_items).length ? (
+            <Card kicker="Structure" title="Line items" flush>
+              <div className="table-shell">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-rail text-paper">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Description</th>
+                    <th className="px-4 py-2.5 font-medium">Qty</th>
+                    <th className="px-4 py-2.5 font-medium">Unit price</th>
+                    <th className="px-4 py-2.5 font-medium">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {asRecords(result.extracted?.line_items).map((item, index) => (
+                    <tr key={index} className="table-row">
+                      <td className="px-4 py-2.5">{String(item.description || "")}</td>
+                      <td className="px-4 py-2.5">{String(item.quantity || "")}</td>
+                      <td className="px-4 py-2.5">{String(item.unit_price || "—")}</td>
+                      <td className="px-4 py-2.5">{String(item.amount || "")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            </Card>
+          ) : null}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="border border-ink/10 bg-white p-5">
-              <h3 className="font-serif text-2xl">Fields</h3>
-              <dl className="mt-3 space-y-2 text-sm">
+            <Card kicker="Fields" title="Labeled values">
+              <dl className="space-y-2 text-sm">
                 {Object.entries(readableFields(result)).length === 0 ? (
                   <p className="text-ink/50">No structured fields matched this layout.</p>
                 ) : (
@@ -114,15 +176,14 @@ export default function OcrPage() {
                 )}
               </dl>
               <ContactBlock result={result} />
-            </section>
-            <section className="border border-ink/10 bg-white p-5">
-              <h3 className="font-serif text-2xl">Recognized text</h3>
-              <pre className="mt-4 max-h-[360px] overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-ink/80">
+            </Card>
+            <Card kicker="Text" title="Recognized text">
+              <pre className="max-h-[360px] overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-ink/80">
                 {result.raw_text || "No text detected."}
               </pre>
-            </section>
+            </Card>
           </div>
-        </div>
+        </FeatureSection>
       ) : null}
     </div>
   );
@@ -130,10 +191,30 @@ export default function OcrPage() {
 
 function readableFields(result: OcrResult): Record<string, unknown> {
   const information = result.extracted?.information;
-  if (information && typeof information === "object" && !Array.isArray(information)) {
-    return information as Record<string, unknown>;
-  }
-  return result.fields;
+  const fields =
+    information && typeof information === "object" && !Array.isArray(information)
+      ? (information as Record<string, unknown>)
+      : result.fields;
+  return { "Document type": prettyCategory(result.category || "other"), ...fields };
+}
+
+function TypeMix({ scores, winner }: { scores?: Record<string, number>; winner?: string | null }) {
+  const ranked = rankedCategoryScores(scores);
+  if (ranked.length < 2) return null;
+  const winnerLabel = winner || "other";
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {ranked.map((row) => (
+        <span
+          key={row.name}
+          className={`${row.name === winnerLabel ? "chip-on" : "chip-off"} inline-flex items-center gap-1.5`}
+        >
+          {row.label}
+          <span className="tabular-nums opacity-70">{Math.round(row.share * 100)}%</span>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function asRecords(value: unknown): Record<string, unknown>[] {
@@ -150,9 +231,8 @@ function DocumentBody({ result }: { result: OcrResult }) {
     : [];
   if (!contents.length && !lists.length && !unlabeled.length) return null;
   return (
-    <section className="border border-ink/10 bg-white p-5">
-      <h3 className="font-serif text-2xl">Document contents</h3>
-      <div className="mt-4 space-y-4 text-sm leading-relaxed">
+    <Card kicker="Contents" title="Document contents">
+      <div className="space-y-4 text-sm leading-relaxed">
         {contents.map((section, index) => (
           <article key={`${section.heading}-${index}`}>
             {section.heading ? <h4 className="font-medium">{String(section.heading)}</h4> : null}
@@ -180,7 +260,7 @@ function DocumentBody({ result }: { result: OcrResult }) {
           </article>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }
 

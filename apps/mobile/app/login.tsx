@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import { api, setToken } from "../lib/api";
+import { colors } from "../lib/theme";
+import { Body, Button, Card, CardBody, CardHeader, Field, Kicker, Screen, Title } from "../lib/ui";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -25,38 +27,29 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#EFE7D9", padding: 24, justifyContent: "center" }}>
-      <Text style={{ letterSpacing: 3, fontSize: 11, color: "#9B2C2C", textTransform: "uppercase" }}>
-        Smart Documents Hub
-      </Text>
-      <Text style={{ fontSize: 36, marginTop: 8, fontFamily: "Georgia" }}>Sign in</Text>
-      <TextInput
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        style={input}
-        placeholder="Email"
-      />
-      <TextInput value={password} onChangeText={setPassword} secureTextEntry style={input} placeholder="Password" />
-      {error ? <Text style={{ color: "#9B2C2C", marginTop: 8 }}>{error}</Text> : null}
-      <Pressable onPress={submit} style={button}>
-        <Text style={{ color: "#EFE7D9", textAlign: "center" }}>{busy ? "Signing in…" : "Enter workspace"}</Text>
-      </Pressable>
-    </View>
+    <Screen>
+      <View style={{ flex: 1, justifyContent: "center", minHeight: 520 }}>
+        <Kicker>Smart Documents Hub</Kicker>
+        <Title>Sign in</Title>
+        <Body>Use the demo account, or your workspace credentials.</Body>
+        <Card style={{ padding: 0, marginTop: 24 }}>
+          <CardHeader kicker="Access" title="Sign in" description="Demo account is prefilled for evaluation." />
+          <CardBody>
+          <Text style={{ fontSize: 13, color: colors.muted }}>Email</Text>
+          <Field
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="Email"
+          />
+          <Text style={{ marginTop: 14, fontSize: 13, color: colors.muted }}>Password</Text>
+          <Field value={password} onChangeText={setPassword} secureTextEntry placeholder="Password" />
+          {error ? <Text style={{ color: colors.stamp, marginTop: 12 }}>{error}</Text> : null}
+          <Button label={busy ? "Signing in…" : "Enter workspace"} tone="ink" onPress={submit} disabled={busy} style={{ marginTop: 18 }} />
+          </CardBody>
+        </Card>
+      </View>
+    </Screen>
   );
 }
-
-const input = {
-  marginTop: 14,
-  borderWidth: 1,
-  borderColor: "#D6CBB8",
-  backgroundColor: "#fff",
-  padding: 12,
-} as const;
-
-const button = {
-  marginTop: 20,
-  backgroundColor: "#1A1714",
-  padding: 14,
-} as const;

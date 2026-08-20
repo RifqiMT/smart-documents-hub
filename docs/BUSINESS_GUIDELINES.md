@@ -43,7 +43,7 @@ Never instruct an operator to skip their control framework because “the model 
 ## 4. Data handling (operational)
 
 - Treat every upload as potentially containing personal data (P-KYC, P-AP).
-- Prefer delete when a file should not be retained; 1.0.0 has no retention scheduler.
+- Prefer **soft delete** when a file should not remain on the desk; blobs are removed and the row stays for statistics. There is no restore API and no retention scheduler in this version.
 - Do not paste Groq keys into chat tools or tickets.
 - Do not use the demo account on a network you do not control.
 - JSON downloads leave the workspace; the operator’s organization must treat them as documents in their own right.
@@ -78,7 +78,7 @@ Out of scope:
 
 - Teaching LibreOffice how to render a corrupted `.doc`.
 - Groq account billing.
-- Reconstructing a deleted file.
+- Reconstructing a deleted blob (bytes are removed on soft delete).
 - Interpreting a contract’s legal meaning.
 
 ---

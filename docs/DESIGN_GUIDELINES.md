@@ -11,10 +11,10 @@ These guidelines describe the **shipped** visual system. New screens should reus
 
 ## 1. Design principles
 
-1. **Documentary, not decorative.** The UI should feel like a well-printed form: generous type, hairline rules, no drop shadows as ornament.
+1. **Documentary, not decorative.** The UI should feel like a well-printed form: generous type, hairline rules, and a light lift on raised surfaces — not heavy drop shadows.
 2. **Stamp for irreversible or extractive acts.** The stamp red is for OCR extract, primary marketing CTA, and errors — not for every button.
 3. **Ink for commitment.** Filled ink buttons confirm convert/merge/save. Outline ink is secondary.
-4. **Serif for titles, sans for work.** Fraunces for headings; Public Sans for navigation, forms, tables, and body.
+4. **One family, two weights.** **Manrope** is used for headings and body (same approach as [UMKM Hub](https://umkm-hub-web.vercel.app/)). Titles are extra-bold with tight tracking; UI copy is regular/semibold.
 5. **One theme in 1.0.0.** There is no dark-mode product theme. The sidebar is dark; the canvas is paper. Mobile follows the same colors.
 6. **Errors are readable.** API `detail` strings appear in stamp color; do not toast them away.
 7. **Charts use the same ink/stamp/forest family** so Statistics belongs to the same desk.
@@ -34,6 +34,8 @@ Defined in `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`, and mo
 | Stamp | `--stamp`, `stamp`, `text-stamp`, `bg-stamp` | `#9B2C2C` | 155, 44, 44 | Extractive CTA, kicker labels, errors, mobile active tab, conversions series |
 | Forest | `forest` | `#1F4D3A` | 31, 77, 58 | Positive/operational accent; merges series on Statistics |
 | Rule | `rule`, `border-rule` | `#D6CBB8` | 214, 203, 184 | Table rules, card dividers, mobile tab border |
+| Rail | `rail`, `bg-rail` | `#221E1A` | 34, 30, 26 | Sidebar, table headers, mobile header |
+| Muted | `muted` | `#5C564E` | 92, 86, 78 | Supporting body copy on paper |
 | Slate ink | `slateink` | `#2C3338` | 44, 51, 56 | Reserved darker slate (available; use sparingly) |
 
 **CSS variables (canvas):**
@@ -43,8 +45,24 @@ Defined in `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`, and mo
   --paper: #efe7d9;
   --ink: #1a1714;
   --stamp: #9b2c2c;
+  --forest: #1f4d3a;
+  --rule: #d6cbb8;
+  --rail: #221e1a;
+  --muted: #5c564e;
+  --grid: #e5d9c6;
+  --radius: 1rem;
+  --radius-sm: 0.65rem;
+  --sdh-bundle: 1; /* StyleRecovery sentinel — production stylesheet loaded */
 }
 ```
+
+**Additional tokens**
+
+| Token | Hex | Role |
+| --- | --- | --- |
+| Sepia | `#7C5A2B` | Tailwind `sepia`; supporting warm accent (use sparingly) |
+| Grid | `#E5D9C6` | Chart grid (`--grid`) |
+| Inactive (mobile) | `#8A8175` | Inactive tab labels |
 
 ### 2.2 Chrome and sidebar
 
@@ -90,9 +108,12 @@ Do **not** introduce a second card background (grey-100, zinc, etc.) on web. Whi
 | Merges | `#1F4D3A` | Forest | Timeline line |
 | OCR jobs | `#7C5A2B` | Sepia (chart-only) | Timeline line |
 | Grid | `#E5D9C6` | Warm grid | Cartesian grid |
-| Category / type bars | Default Recharts on white | Keep restrained; prefer ink fills if customizing | Bar charts |
+| Category / type bars | Ink / stamp fills | Ranked meters or vertical bars |
+| High confidence | Forest `#1F4D3A` | Quality mix |
+| Medium confidence | Sepia `#7C5A2B` | Quality mix |
+| Low confidence | Stamp `#9B2C2C` | Quality mix |
 
-`#7C5A2B` is a **chart-only** sepia, not a Tailwind token. If promoted to a component, add it as `sepia` in `tailwind.config.ts` and in this table.
+`#7C5A2B` is also available as Tailwind `sepia` for OCR series and medium-confidence marks.
 
 ### 2.5 Mobile theme
 
@@ -135,31 +156,32 @@ There is no dedicated “warning orange” in 1.0.0. Do not add one without upda
 
 | Role | Family | Source |
 | --- | --- | --- |
-| Display / titles | **Fraunces** (`font-serif`), fallback Georgia, serif | Google Fonts, opsz 9..144, weights 500 and 650 |
-| UI / body | **Public Sans** (`font-sans`), fallback ui-sans-serif, system-ui, sans-serif | Google Fonts 400/500/600; `body` in `globals.css` |
+| Display / titles | **Manrope** 700–800, `tracking-tight` (−0.03em) | `next/font/google` as `--font-ui` |
+| UI / body | **Manrope** 400–600 | Same family; `body` in `globals.css` |
+| Mobile | **Manrope** 400/500/600/700/800 | `@expo-google-fonts/manrope` |
 
-Loaded in `apps/web/src/app/layout.tsx`.
+Loaded in `apps/web/src/app/layout.tsx` and `apps/mobile/app/_layout.tsx`. Do not reintroduce a second display serif.
 
 ### 3.2 Scale (web)
 
 | Style | Classes (typical) | Use |
 | --- | --- | --- |
-| Page title | `font-serif text-4xl` | Convert, OCR, Stats, Settings |
-| Marketing hero | `font-serif text-5xl md:text-7xl leading-[1.05]` | Landing h1 |
-| Section title | `font-serif text-2xl` or `text-3xl` | Cards, JSON header |
-| Card title | `font-serif text-xl` | Overview quick links |
-| Stat numeral | `font-serif text-3xl` | Overview/Stats cards |
+| Page title | `text-3xl font-bold tracking-tight md:text-4xl` | Convert, OCR, Stats, Settings |
+| Marketing hero | `text-4xl font-extrabold tracking-tight md:text-6xl lg:text-7xl leading-[1.05]` | Landing h1 |
+| Section title | `text-2xl font-bold tracking-tight` | Cards, JSON header |
+| Card title | `text-xl font-bold tracking-tight` | Overview quick links |
+| Stat numeral | `text-3xl font-bold tracking-tight` | Overview/Stats cards |
 | Body | `text-lg` (landing), `text-sm` / `text-[15px]` (app) | Supporting copy, briefs |
-| Eyebrow | `text-[10px]`–`text-xs uppercase tracking-[0.18em]`–`tracking-[0.28em]` | Product name, kickers |
+| Eyebrow | `text-[10px]`–`text-xs uppercase tracking-[0.16em]`–`tracking-[0.28em]` | Product name, kickers |
 | Table | `text-sm` | Jobs ledger |
 | Caption | `text-xs text-ink/60` | Email, storage, model name |
 
-**Tracking:** Wide tracking is reserved for uppercase eyebrows (`tracking-[0.18em]` to `tracking-[0.28em]`), never for body.
+**Tracking:** Tight tracking on titles. Wide tracking is reserved for uppercase eyebrows (`tracking-[0.16em]` to `tracking-[0.28em]`), never for body.
 
 ### 3.3 Hierarchy rules
 
-- One `h1` per workspace page, serif.
-- Kickers above titles use stamp or ink/50 uppercase — not serif.
+- One `h1` per workspace page, Manrope bold.
+- Kickers above titles use stamp or ink/50 uppercase — not a second typeface.
 - Briefs and answers: `FormattedText` maps headings to stamp uppercase, lists to disc/decimal, body to 15px ink/90.
 
 ---
@@ -168,19 +190,19 @@ Loaded in `apps/web/src/app/layout.tsx`.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Sidebar width | `240px` (`md:grid-cols-[240px_1fr]`) | Authenticated web |
-| Page padding | `px-6 py-8 md:px-10` | Canvas |
-| Header padding | `px-6 py-4 md:px-10` | Landing and app header |
-| Card padding | `p-5` or `px-4 py-5` | White cards |
-| Section gaps | `mt-8`, `mt-10`, `mt-12`, `gap-4` | Vertical rhythm |
-| Max measure | `max-w-2xl` or `max-w-xl` | Intro paragraphs, settings form |
-| Hairline | `.hairline` class — 6px dotted rule `#cbbfa8` | Optional documentary rule |
+| Sidebar width | `232px` (`lg:grid-cols-[232px_minmax(0,1fr)]`) | Authenticated web |
+| Workspace canvas | `.canvas` — `px-4 sm:px-5 lg:px-6`, no max-width cap | Feature pages use the full rail |
+| Marketing shell | `.page-shell` — `max-w-[1440px] px-4 sm:px-6 lg:px-8` | Landing |
+| Feature desk | `.desk` — main column + sticky `22rem` rail from `lg` | Convert, Merge, OCR, Settings |
+| File rail | `.file-rail` — sticky under the header | Q&A / Practice picker |
+| Card padding | `p-5` | White cards |
+| Section gaps | `mt-6`, `gap-4` / `gap-5` | Vertical rhythm |
 
-**Grid:** Overview stats `sm:grid-cols-2 lg:grid-cols-4`; landing capabilities `md:grid-cols-2 lg:grid-cols-4`; stats charts `lg:grid-cols-2`.
+**Grid:** Overview stats `sm:grid-cols-2 xl:grid-cols-4`; landing capabilities `sm:grid-cols-2 lg:grid-cols-3`; stats charts `lg:grid-cols-2`.
 
-**Radius:** 1.0.0 uses **square corners** (no `rounded-*` on primary cards and buttons). Do not add 12px radius “to look modern”; it fights the documentary tone.
+**Radius:** Cards `rounded-xl` (~1rem). Buttons, chips, and fields `rounded-lg` (~0.65rem). Pills and meters `rounded-full`. Match UMKM Hub’s soft geometry without cloning its green theme.
 
-**Shadow:** Tailwind `boxShadow.none` is explicit. Do not add drop shadows to cards.
+**Shadow:** Soft lift only — `shadow-soft` on cards, `shadow-lift` on hover. Do not add heavy drop shadows.
 
 ---
 
@@ -204,27 +226,31 @@ Disabled: `disabled:opacity-50`. Minimum copy: verb + object (“Extract & categ
 
 **Web sidebar**
 
-- Dark rail, product eyebrow, “Workspace” serif title.
-- Items: Overview, Convert, Merge, OCR, Q&A, Practice, Library, Statistics, Settings.
-- Active: paper background, ink text. Match is exact path or prefix except Overview (`/app`).
-- Horizontal scroll on small screens (`overflow-x-auto`).
+- Dark rail, product eyebrow, “Workspace” Manrope title, operator avatar initial at the foot.
+- Grouped items: **Desk** (Overview); **Process** (Convert, Merge, OCR); **Read** (Q&A, Practice); **Workspace** (Library, Statistics, Settings).
+- Active: paper background, ink text, rounded-lg. Match is exact path or prefix except Overview (`/app`).
+- Header chip: “Model on” when Groq is configured, otherwise a link to Settings.
+- Drawer on small screens; sticky 232px column from `lg`.
 
 **Mobile tabs**
 
-- Home, Convert, Merge, OCR, Q&A, Stats, Settings.
+- Home, Convert, Merge, OCR, Q&A, Library, Stats, Settings.
 - Stamp active tint; paper bar.
 
 ### 5.3 Cards and tables
 
-- White surface, `border border-ink/10`.
-- Table header `#221e1a` / paper.
-- Row divider `border-t border-rule`.
-- Empty state: `text-ink/50`, one sentence, operational (“No jobs yet. Convert a file to populate this ledger.”).
+- White surface, hairline ink/10 border, inset highlight, soft lift shadow. Overflow clipped so headers stay square.
+- **Head / body / foot:** `.card-head` (paper wash), `.card-body`, `.card-foot`. Kickers in stamp, titles Manrope bold.
+- Interactive cards (`.card-hover`, `StatCard`, overview shortcuts) lift 3px and show a stamp hairline.
+- Table header `#221e1a` / paper; row hover `table-row` (paper/70).
+- File type marks (`FileTypeMark`) sit beside filenames in lists and the library.
+- Convert / Merge / OCR use numbered `StepLabel`s (files → action → result), with the action living in the card footer.
+- Empty state: centered card with a folder mark, one operational sentence, and a primary action.
 
 ### 5.4 Forms
 
-- Settings: white panel, stamp kicker “Language model”, serif product name “Groq”.
-- Inputs inherit Public Sans; keep borders ink/10 or native.
+- Settings: white panel, stamp kicker “Language model”, Manrope product name “Groq”.
+- Inputs inherit Manrope; keep borders ink/10 or native.
 - Password and API key fields never echo values after save; show `hint` instead.
 
 ### 5.5 Uploader and document list
@@ -257,22 +283,35 @@ Shared web component `Uploader.tsx` / `DocumentList`.
 
 ### 5.9 Statistics
 
-- KPI cards identical in structure to Overview (`label` uppercase, serif numeral).
+- KPI cards identical in structure to Overview (`label` uppercase, Manrope numeral).
+- Sticky **StatsToolbar**: Existing / Deleted / All scope chips with counts; section jump (Overview, Activity, Pipeline, Quality, Library).
 - Line chart 14-day activity; bar charts for category, file type, language.
 - Tooltip/legend allowed (Recharts default); grid `#E5D9C6`.
 
 ### 5.10 Landing
 
 - Header: product name eyebrow, Sign in, filled ink “Open workspace”.
-- Hero: stamp kicker “Document intelligence”, serif headline, body ink/75, stamp CTA + outline secondary.
+- Hero: stamp kicker “Document intelligence”, extra-bold Manrope headline, body ink/75, stamp CTA + outline secondary.
 - Aside: white card “Accepted sources”.
-- Capability strip: numbered kickers 01–06, serif titles, top hairline `border-t border-ink`.
+- Capability strip: numbered kickers 01–06, bold titles, top hairline `border-t border-ink/10`.
+
+### 5.11 Confirm dialog and style recovery
+
+- Destructive library delete uses `ConfirmDialog` (web). Do not fire `DELETE` or bulk-delete without an explicit confirm.
+- `StyleRecovery` reloads once in production if `--sdh-bundle` is missing (stale HTML after redeploy). Do not enable that path in development.
+
+### 5.12 Library filters
+
+- Facets: search, kind, format, classified type, OCR yes/no, sort.
+- Active filters summarize as removable chips on small screens.
+- Client-side only; do not invent a filtered list API for 1.0.x.
 
 ---
 
 ## 6. Iconography and imagery
 
-- Web uses **lucide-react** only where already imported; prefer type and rules over icon-heavy nav. The sidebar is **text-only**.
+- Web navigation uses **lucide-react** icons beside labels for scanability. Labels remain required; do not ship icon-only primary nav.
+- Below `lg`, the web rail becomes a slide-over drawer with a menu button in the sticky header.
 - No product illustration system in 1.0.0. Do not add 3D document heroes.
 - Favicon / app icon: not specified in source; if added, use paper field with stamp mark, not a generic blue file glyph.
 
@@ -280,7 +319,8 @@ Shared web component `Uploader.tsx` / `DocumentList`.
 
 ## 7. Motion
 
-- No page transitions library.
+- Focus ring: 2px stamp outline, 2px offset (`:focus-visible`).
+- Hover/press transitions: 150ms ease-out on buttons, chips, nav, and cards. Honor `prefers-reduced-motion`.
 - Polling is 1s while jobs run (up to 90s) — no progress bar component; use button label “Reading…” / busy flags.
 - Clipboard confirmation flips label to “Copied” for 1.5s.
 - Charts: Recharts monotone lines, `dot={false}` on the timeline.
@@ -312,7 +352,7 @@ Voice: calm, specific, operations English. See LLM prompts in `apps/api/app/rout
 - Mobile permission strings explain camera and library use in `app.json`.
 - Hit targets: tab bar and `py-2` nav links; do not shrink chips below `px-3 py-1.5`.
 
-Known 1.0.0 gaps (do not pretend they are done): no documented focus ring token; square low-contrast empty tables. Improvements must add tokens here first.
+Known 1.0.0 gaps (do not pretend they are done): empty tables still need a dedicated empty-state illustration. Improvements must add tokens here first.
 
 ---
 
@@ -323,15 +363,15 @@ Known 1.0.0 gaps (do not pretend they are done): no documented focus ring token;
 | `/` | Header, hero, capability grid, sources aside | Stamp CTA |
 | `/login`, `/register` | Auth form, ink submit | Paper canvas |
 | `/app` | Stat cards, quick links, jobs table | Dark table header |
-| `/app/convert` | Uploader, chips, ink convert | Chip selection ink |
-| `/app/merge` | Uploader, order controls, ink merge | |
+| `/app/documents` | `LibraryFilters`, table, View, Details, bulk delete + `ConfirmDialog` | Filter chips |
+| `/app/documents/[id]` | `DocumentViewer`, `DocumentDetails`, `DocumentActions`, OCR, `DocumentAi`, `DocumentPractice` | |
+| `/app/stats` | `StatsToolbar`, `StatsDashboard` | Chart palette §2.4; scope chips |
+| `/app/settings` | Groq form | Stamp kicker |
+| `/app/convert` | `FilePickerRail` / Uploader, chips, ink convert | Chip selection ink |
+| `/app/merge` | `MergePacketBuilder`, order controls | |
 | `/app/ocr` | Uploader, stamp extract, JSON panel | Stamp primary |
 | `/app/ask` | File picker + `DocumentAi` | |
 | `/app/practice` | File picker + `DocumentPractice` | Forest topic bars when mastered |
-| `/app/documents` | Library table | |
-| `/app/documents/[id]` | Metadata, OCR, `DocumentAi`, `DocumentPractice` | |
-| `/app/stats` | Cards + Recharts | Chart palette §2.4 |
-| `/app/settings` | Groq form | Stamp kicker |
 
 ---
 
@@ -354,4 +394,5 @@ Known 1.0.0 gaps (do not pretend they are done): no documented focus ring token;
 | Operational / merge | Forest `#1F4D3A` |
 | Rules | Rule `#D6CBB8` |
 | Inverse chrome | `#221e1a` + Paper |
-| Raised surface | White + Ink/10 border |
+| Raised surface | White + Ink/10 border + `shadow-soft` |
+| Type | Manrope 400–800 |

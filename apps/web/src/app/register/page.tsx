@@ -30,46 +30,46 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-paper text-ink">
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-        <p className="text-xs uppercase tracking-[0.28em] text-stamp">Smart Documents Hub</p>
-        <h1 className="mt-3 font-serif text-4xl">Create workspace</h1>
-        <form onSubmit={onSubmit} className="mt-8 space-y-4 border border-ink/15 bg-white p-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5">
+        <p className="kicker">Smart Documents Hub</p>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight">Create workspace</h1>
+        <p className="mt-2 text-sm text-ink/70">One account for convert, merge, OCR, and questions on the same files.</p>
+        <form onSubmit={onSubmit} className="card mt-8 space-y-4 p-6">
+          <p className="card-kicker">New operator</p>
+          <p className="text-lg font-bold tracking-tight">Workspace account</p>
           <label className="block text-sm">
             Name
-            <input
-              className="mt-1 w-full border border-rule bg-paper/60 px-3 py-2 outline-none focus:border-ink"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
+            <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
           </label>
           <label className="block text-sm">
             Email
             <input
-              className="mt-1 w-full border border-rule bg-paper/60 px-3 py-2 outline-none focus:border-ink"
+              className="field"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
+              autoComplete="email"
               required
             />
           </label>
           <label className="block text-sm">
             Password
             <input
-              className="mt-1 w-full border border-rule bg-paper/60 px-3 py-2 outline-none focus:border-ink"
+              className="field"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type="password"
               minLength={8}
+              autoComplete="new-password"
               required
             />
           </label>
           {error ? <p className="text-sm text-stamp">{error}</p> : null}
-          <button disabled={busy} className="w-full bg-ink px-4 py-2.5 text-sm font-medium text-paper">
+          <button disabled={busy} className="btn-ink w-full">
             {busy ? "Creating…" : "Create account"}
           </button>
         </form>
-        <Link href="/login" className="mt-4 text-sm underline">
+        <Link href="/login" className="mt-4 text-sm underline underline-offset-4">
           Already registered
         </Link>
       </div>
