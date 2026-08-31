@@ -4,7 +4,7 @@ Smart Documents Hub processes documents that often contain personal and financia
 
 ## Supported baseline
 
-Version 1.0.0 is a self-hosted workspace: JWT sessions, per-operator isolation, bcrypt passwords, Fernet-wrapped Groq keys, CORS allow-list, upload allow-list and size cap. Details: [docs/GUARDRAILS.md](./docs/GUARDRAILS.md) §4.4 and [docs/TECH_GUIDELINES.md](./docs/TECH_GUIDELINES.md).
+Version 1.0.0 is a self-hosted workspace: JWT sessions, per-operator isolation, bcrypt passwords, display-name and password self-service, Fernet-wrapped Groq keys, CORS allow-list, upload allow-list and size cap. Details: [docs/GUARDRAILS.md](./docs/GUARDRAILS.md) §4.4 and [docs/TECH_GUIDELINES.md](./docs/TECH_GUIDELINES.md).
 
 ## Deploying safely
 
@@ -15,6 +15,7 @@ Version 1.0.0 is a self-hosted workspace: JWT sessions, per-operator isolation, 
 - Restrict `CORS_ORIGINS` to real clients.
 - Treat `STORAGE_DIR` and JSON downloads as sensitive.
 - Soft delete removes stored bytes; OCR text and briefs remain in the database for statistics until a future purge exists.
+- Password change requires the current password. Rotating `SECRET_KEY` still invalidates JWTs and stored Groq keys; it does not reset operator passwords.
 
 The demo account `demo@example.com` / `demo1234` is for local evaluation only.
 

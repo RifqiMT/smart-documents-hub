@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-/** Mobile HTTP client for the same FastAPI contract as the web console. */
+/** Mobile HTTP client for the same FastAPI contract as the web console. Field meanings: docs/VARIABLES.md. There is no register helper; operators sign in after creating an account on the web or via POST /auth/register. */
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "sdh_token";
@@ -42,7 +42,7 @@ export type OcrResult = {
   completeness: number;
 };
 
-export type GroqModelOption = {
+type GroqModelOption = {
   id: string;
   label: string;
   note?: string;
@@ -180,8 +180,13 @@ export async function setToken(token: string) {
   await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 
-export async function clearToken() {
+async function clearToken() {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+/** End the signed-in session on this device by dropping the stored bearer token. */
+export async function logout() {
+  await clearToken();
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -192,6 +197,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (res.status === 204) return undefined as T;
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {
@@ -216,7 +222,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  me: () => request<{ name: string; email: string }>("/auth/me"),
+  me: () => request<{ name: string; email: string; created_at?: string; groq_configured?: boolean }>("/auth/me"),
+  updateProfile: (body: { name: string }) =>
+    request<{ name: string; email: string; created_at?: string; groq_configured?: boolean }>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    request<void>("/auth/password", { method: "POST", body: JSON.stringify(body) }),
   documents: () => request<Document[]>("/documents"),
   document: (id: string) => request<Document>(`/documents/${id}`),
   deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),

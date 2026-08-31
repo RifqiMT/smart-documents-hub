@@ -35,6 +35,19 @@ class UserLogin(BaseModel):
     password: str = Field(description="Password in clear text on the wire (use TLS in production).")
 
 
+class UserProfileUpdate(BaseModel):
+    """Change the display name shown in the workspace chrome."""
+
+    name: str = Field(min_length=1, max_length=120, description="Display name shown in the workspace chrome.")
+
+
+class PasswordChange(BaseModel):
+    """Replace the sign-in password. Requires the current password."""
+
+    current_password: str = Field(min_length=1, description="Current password.")
+    new_password: str = Field(min_length=8, description="New password, minimum eight characters. Stored as a bcrypt hash only.")
+
+
 class UserOut(BaseModel):
     """Authenticated operator profile. Never includes the password hash or Groq key."""
 
@@ -115,7 +128,7 @@ class OcrRequest(BaseModel):
     document_id: str = Field(description="Owned document UUID to read.")
     convert_if_needed: bool = Field(
         default=True,
-        description="When true, non-PDF sources are converted to PDF before OCR.",
+        description="Accepted and stored on job meta. The OCR pipeline always converts non-PDF/non-image sources; this flag is not currently read by the worker.",
     )
 
 

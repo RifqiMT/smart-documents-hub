@@ -1,9 +1,10 @@
 # Data Model
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Implementation:** SQLAlchemy models in `apps/api/app/models.py`  
-**Field dictionary:** [VARIABLES.md](./VARIABLES.md)
+**Field dictionary:** [VARIABLES.md](./VARIABLES.md)  
+**Aligned with source:** 31 August 2026
 
 ---
 
@@ -147,7 +148,7 @@ Enums are stored as **non-native** string enums (`native_enum=False`) so SQLite 
 
 ### users
 
-One row per operator. Email unique, indexed. `groq_model` default `openai/gpt-oss-120b`. Groq key ciphertext nullable. Retired Llama/Gemma ids are resolved at call time via `MODEL_ALIASES`.
+One row per operator. Email unique, indexed. `name` is the chrome display name (1–120, updatable). `groq_model` default `openai/gpt-oss-120b`. Groq key ciphertext nullable. Retired Llama/Gemma ids are resolved at call time via `MODEL_ALIASES`. Password hashes are bcrypt; `POST /auth/password` replaces the hash after verifying the current password.
 
 ### documents
 
@@ -207,6 +208,8 @@ Not relational, but part of the data model:
 | Event | Writes |
 | --- | --- |
 | Register | `users` |
+| Update profile | `users.name` |
+| Change password | `users.hashed_password` |
 | Upload | `documents` + blob |
 | Convert/merge success | `jobs` update + output `documents` + blob + `ocr_results` on output (best-effort) |
 | Convert/merge failure | `jobs.status=failed`, `error_message` |

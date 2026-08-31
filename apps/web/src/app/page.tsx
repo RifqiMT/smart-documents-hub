@@ -9,6 +9,7 @@ import {
   ScanText,
   Upload,
 } from "lucide-react";
+import { CreditFooter } from "@/components/CreditFooter";
 
 const steps = [
   { n: "01", title: "Upload", body: "Drop images, Office files, or PDFs onto the desk.", icon: Upload },
@@ -57,7 +58,7 @@ const capabilities = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-paper text-ink">
+    <main className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="sticky top-0 z-20 border-b border-ink/10 bg-paper/90 backdrop-blur-md">
         <div className="page-shell flex items-center justify-between py-3.5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em]">Smart Documents Hub</p>
@@ -143,10 +144,11 @@ export default function HomePage() {
                 <h2 className="mt-2 text-2xl font-bold tracking-tight">{item.title}</h2>
                 <p className="mt-3 text-sm leading-relaxed text-ink/70">{item.body}</p>
               </article>
-            );
-          })}
+          );
+        })}
         </div>
       </section>
+      <CreditFooter />
     </main>
   );
 }

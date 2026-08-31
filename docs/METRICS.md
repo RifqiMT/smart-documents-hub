@@ -1,8 +1,9 @@
 # Metrics and OKRs
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Audience:** Product, operations, and engineering  
+**Aligned with source:** 31 August 2026  
 **Related:** [Variables catalog](./VARIABLES.md) (formulas and field locations), [PRD](./PRD.md)
 
 This document separates **product metrics** (what the workspace already computes or can compute from existing tables) from **OKR metrics** (how the product team should set objectives). Formulas reuse canonical variable names.
@@ -129,14 +130,15 @@ PM-EXT-01 (job success), PM-EXT-03 (OCR attach), PM-EXT-05/06 (brief/Q&A), and P
 | Volume, quality, mix, pipeline, library, engagement, 14-day | `documents`, `jobs`, `ocr_results`, `document_insights`, `document_chat_messages`, `document_quizzes` | `GET /stats/overview?scope=` | `/app`, `/app/stats` | Home, Stats |
 | Job ledger | `jobs` | `GET /jobs` | Overview table | Home |
 | Per-file LLM | `document_insights`, `document_chat_messages`, `document_quizzes` | Brief/chat/quiz routes | Settings / Q&A / Practice | Settings / Q&A Practice |
+| Account | `users` | `PATCH /auth/me`, `POST /auth/password` | Settings Profile / Password | Settings Profile / Password |
 
-There is **no third-party analytics SDK** in 1.0.0.
+There is **no third-party analytics SDK** in this version.
 
 ---
 
 ## 4. Product-team OKRs
 
-OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be taken from a representative workspace (or a staging corpus), not invented in this document.
+OKRs below are recommended for the cycle that follows the 1.0.0 baseline. Baselines should be taken from a representative workspace (or a staging corpus), not invented in this document.
 
 ### Objective 1 — Make conversion and merge the default desk toolchain
 
@@ -195,6 +197,7 @@ OKRs below are recommended for the cycle that follows 1.0.0. Baselines should be
 | KR4.2 | `GET /health` success on Compose | 100% after healthy depends_on | Compose |
 | KR4.3 | Production checklist: `SECRET_KEY` not default, `DEMO_SEED=false`, Redis not public | 100% of shared deploys | [Guardrails](./GUARDRAILS.md) |
 | KR4.4 | Documentation set complete vs [Documentation standard](./DOCUMENTATION_STANDARD.md) | All required files present | This folder |
+| KR4.5 | Profile update and password change covered by API tests | 100% of `test_auth.py` cases pass | `test_auth.py` |
 
 ### Objective 5 — Mobile capture is a first-class path
 

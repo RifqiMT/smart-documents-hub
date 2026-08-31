@@ -40,7 +40,7 @@ export const SORT_LABELS: Record<LibrarySort, string> = {
   size_asc: "Smallest first",
 };
 
-export function documentCategoryKey(doc: Document): string | null {
+function documentCategoryKey(doc: Document): string | null {
   if (doc.ocr_category) return doc.ocr_category;
   if (doc.has_ocr) return "other";
   return null;
@@ -55,7 +55,7 @@ export function formatLabel(extension?: string | null): string {
   return ext || "Unknown";
 }
 
-export function documentFormatKey(doc: Document): string {
+function documentFormatKey(doc: Document): string {
   const ext = (doc.extension || "").toLowerCase();
   return ext.startsWith(".") ? ext : ext ? `.${ext}` : "";
 }
@@ -100,7 +100,7 @@ export function activeLibraryFilterCount(filters: LibraryFilters): number {
   return count;
 }
 
-export type LibraryFilterChip = { key: keyof LibraryFilters; label: string };
+type LibraryFilterChip = { key: keyof LibraryFilters; label: string };
 
 /** Compact labels for active facets — used as removable summary pills on small screens. */
 export function summarizeActiveLibraryFilters(filters: LibraryFilters): LibraryFilterChip[] {

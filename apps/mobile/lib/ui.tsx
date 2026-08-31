@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -14,6 +16,38 @@ import {
   type ViewStyle,
 } from "react-native";
 import { colors, fonts, radius } from "./theme";
+
+const CREDIT_LINKS = {
+  linkedin: "https://www.linkedin.com/in/rifqi-tjahjono/",
+  website: "https://rifqi-tjahyono.com/",
+} as const;
+
+/** Product attribution. Matches web CreditFooter; visual rules: docs/DESIGN_GUIDELINES.md §5.11. */
+export function CreditFooter() {
+  return (
+    <View style={styles.creditFooter}>
+      <Text style={styles.creditText}>Developed, managed, and maintained by Rifqi Tjahyono</Text>
+      <View style={styles.creditLinks} accessibilityRole="toolbar" accessibilityLabel="Rifqi Tjahyono online">
+        <Pressable
+          onPress={() => void Linking.openURL(CREDIT_LINKS.linkedin)}
+          style={({ pressed }) => [styles.creditLink, pressed && { opacity: 0.82 }]}
+          accessibilityRole="link"
+          accessibilityLabel="Rifqi Tjahyono on LinkedIn"
+        >
+          <Ionicons name="logo-linkedin" size={16} color={colors.ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => void Linking.openURL(CREDIT_LINKS.website)}
+          style={({ pressed }) => [styles.creditLink, pressed && { opacity: 0.82 }]}
+          accessibilityRole="link"
+          accessibilityLabel="Rifqi Tjahyono personal website"
+        >
+          <Ionicons name="globe-outline" size={16} color={colors.ink} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 export function Screen({
   children,
@@ -38,6 +72,7 @@ export function Screen({
       }
     >
       {children}
+      <CreditFooter />
     </ScrollView>
   );
 }
@@ -85,17 +120,16 @@ export function CardBody({ children, style }: { children: ReactNode; style?: Vie
   return <View style={[styles.cardBody, style]}>{children}</View>;
 }
 
-export function CardFoot({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.cardFoot, style]}>{children}</View>;
+export function CardFoot({ children }: { children: ReactNode }) {
+  return <View style={styles.cardFoot}>{children}</View>;
 }
 
-export function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+export function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <View style={styles.stat}>
       <View style={styles.accent} />
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
-      {hint ? <Text style={styles.statHint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -138,6 +172,35 @@ export function Field(props: TextInputProps) {
       {...props}
       style={[styles.field, props.style]}
     />
+  );
+}
+
+/** Masked secret input with a control beside it to reveal the typed value. Does not load stored hashes. */
+export function SecretField({ style, ...props }: TextInputProps) {
+  const [visible, setVisible] = useState(false);
+  const label = visible ? "Hide password" : "Show password";
+
+  return (
+    <View style={styles.secretWrap}>
+      <TextInput
+        key={visible ? "plain" : "secret"}
+        placeholderTextColor={colors.inactive}
+        {...props}
+        secureTextEntry={!visible}
+        style={[styles.field, styles.secretField, style]}
+      />
+      <Pressable
+        onPress={() => setVisible((value) => !value)}
+        style={({ pressed }) => [styles.secretToggle, pressed && { opacity: 0.88 }]}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: visible }}
+        hitSlop={4}
+      >
+        <Ionicons name={visible ? "eye-off-outline" : "eye-outline"} size={18} color={colors.ink} />
+        <Text style={styles.secretToggleText}>{visible ? "Hide" : "Show"}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -329,19 +392,15 @@ export function FileRow({
   extension,
   meta,
   trailing,
-  onPress,
-  active,
 }: {
   index?: number;
   filename: string;
   extension?: string | null;
   meta?: ReactNode;
   trailing?: ReactNode;
-  onPress?: () => void;
-  active?: boolean;
 }) {
-  const content = (
-    <View style={[styles.fileRow, active && styles.fileRowActive]}>
+  return (
+    <View style={styles.fileRow}>
       {index != null ? (
         <View style={styles.fileIndex}>
           <Text style={styles.fileIndexText}>{index}</Text>
@@ -356,12 +415,6 @@ export function FileRow({
       </View>
       {trailing}
     </View>
-  );
-  if (!onPress) return content;
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}>
-      {content}
-    </Pressable>
   );
 }
 
@@ -531,8 +584,34 @@ export function ActionTile({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  content: { paddingBottom: 36 },
-  padded: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 36 },
+  content: { flexGrow: 1, paddingBottom: 20 },
+  padded: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 20 },
+  creditFooter: {
+    marginTop: "auto",
+    paddingTop: 22,
+    paddingBottom: 8,
+    alignItems: "center",
+    gap: 10,
+  },
+  creditText: {
+    textAlign: "center",
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.inactive,
+    fontFamily: fonts.regular,
+    maxWidth: 280,
+  },
+  creditLinks: { flexDirection: "row", alignItems: "center", gap: 8 },
+  creditLink: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: colors.rule,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   hero: {
     backgroundColor: colors.white,
     borderWidth: 1,
@@ -570,7 +649,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: fonts.regular,
   },
-  heroActions: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   heroTopRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
   heroCopy: { flex: 1, minWidth: 0 },
   heroAside: { flexShrink: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 6, maxWidth: "48%" },
@@ -662,7 +740,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.rule,
   },
-  fileRowActive: { backgroundColor: "rgba(31,77,58,0.06)", borderRadius: radius.md },
   fileIndex: {
     width: 26,
     height: 26,
@@ -764,7 +841,6 @@ const styles = StyleSheet.create({
   },
   statLabel: { fontSize: 10, color: colors.inactive, textTransform: "uppercase", letterSpacing: 1, fontFamily: fonts.semibold },
   statValue: { fontSize: 22, fontFamily: fonts.bold, marginTop: 6, color: colors.ink, letterSpacing: -0.4 },
-  statHint: { marginTop: 4, fontSize: 11, color: colors.inactive, lineHeight: 15, fontFamily: fonts.regular },
   button: { paddingVertical: 13, paddingHorizontal: 14, borderRadius: radius.md, minHeight: 46, justifyContent: "center" },
   field: {
     marginTop: 8,
@@ -777,6 +853,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     fontFamily: fonts.regular,
   },
+  secretWrap: { marginTop: 8, flexDirection: "row", alignItems: "stretch", gap: 8 },
+  secretField: { flex: 1, marginTop: 0 },
+  secretToggle: {
+    minWidth: 64,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: colors.rule,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  secretToggleText: { fontSize: 10, fontFamily: fonts.semibold, color: colors.ink, letterSpacing: 0.4 },
   chip: { borderWidth: 1, paddingVertical: 8, paddingHorizontal: 12, borderRadius: radius.md },
   stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 18 },
   stepBadge: {

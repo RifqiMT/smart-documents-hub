@@ -1,8 +1,9 @@
 # Business Guidelines
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Audience:** Product, operations leads, and anyone writing UX copy or support answers  
+**Aligned with source:** 31 August 2026  
 **Related:** [Guardrails](./GUARDRAILS.md) (binding limits), [PRD](./PRD.md), [Personas](./PERSONAS.md)
 
 These guidelines describe **how the product is supposed to be operated and talked about**. Technical enforcement lives in the API; this file is for decisions that are commercial, ethical, or operational.
@@ -11,7 +12,7 @@ These guidelines describe **how the product is supposed to be operated and talke
 
 ## 1. Who we serve
 
-The paying or deploying organization is typically a **shared-services, finance, compliance, or field operations** team. The operator in the chair is one of the personas in PERSONAS.md. We do not position 1.0.0 as:
+The paying or deploying organization is typically a **shared-services, finance, compliance, or field operations** team. The operator in the chair is one of the personas in PERSONAS.md. We do not position this version as:
 
 - A consumer scanning novelty app.
 - A replacement for an ERP, AMS, or e-signature platform.
@@ -57,7 +58,7 @@ The product does not currently offer DPA language, regional residency controls, 
 - Groq is **opt-in per operator**.
 - Keys are the operator’s (or their organization’s Groq account).
 - Briefs omit unsupported facts; Q&A must not invent parties, dates, or amounts.
-- One file per thread. Do not build “ask my whole library” in 1.0.x without a PRD.
+- One file per thread. Do not build “ask my whole library” without a PRD.
 - Outage of Groq is a Q&A outage, not a convert/OCR outage. Communicate it that way.
 
 ---
@@ -72,7 +73,7 @@ Categories are an **index and a field template**, not a tax or immigration decis
 
 In scope for product support:
 
-- Login, upload limits, supported formats, job failures (`error_message`), CORS/LAN mobile setup, Compose health.
+- Login, upload limits, supported formats, job failures (`error_message`), CORS/LAN mobile setup, Compose health, profile and password change.
 
 Out of scope:
 
@@ -89,9 +90,11 @@ UI and default OCR language pack are **English**. Other languages may appear in 
 
 ---
 
-## 9. Pricing and packaging (1.0.0)
+## 9. Pricing and packaging
 
 There is no productized pricing. Deployments are self-hosted. Do not invent plan names in the UI.
+
+Operators may update their own display name and password. That is self-service account hygiene, not a billing or SSO product.
 
 ---
 

@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { api, clearToken, type StatsOverview } from "../../lib/api";
+import { Alert, Text, View } from "react-native";
+import { api, logout, type StatsOverview } from "../../lib/api";
 import { colors, fonts } from "../../lib/theme";
-import { ActionTile, PageHero, Screen, Section, SkeletonStatRow, Stat } from "../../lib/ui";
+import { ActionTile, Button, Card, CardBody, CardFoot, PageHero, Screen, Section, SkeletonStatRow, Stat } from "../../lib/ui";
 
 const ACTIONS = [
   { href: "/(tabs)/convert", title: "Convert", body: "PDF, Word, Excel, images." },
@@ -18,25 +18,35 @@ const ACTIONS = [
 export default function HomeScreen() {
   const router = useRouter();
   const [stats, setStats] = useState<StatsOverview | null>(null);
-  const [name, setName] = useState("");
+  const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    Promise.all([api.me().then((u) => setName(u.name)).catch(() => {}), api.stats().then(setStats).catch(() => {})]).finally(
-      () => setLoaded(true)
-    );
+    Promise.all([
+      api.me().then((u) => setProfile({ name: u.name, email: u.email })).catch(() => {}),
+      api.stats().then(setStats).catch(() => {}),
+    ]).finally(() => setLoaded(true));
   }, []);
 
-  async function logout() {
-    await clearToken();
-    router.replace("/login");
+  function signOut() {
+    Alert.alert("Sign out", "Leave this workspace on this device?", [
+      { text: "Stay signed in", style: "cancel" },
+      {
+        text: "Sign out",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          router.replace("/login");
+        },
+      },
+    ]);
   }
 
   return (
     <Screen>
       <PageHero
         kicker="Workspace"
-        title={name || "Documents"}
+        title={profile?.name || "Documents"}
         description="Capture or attach files, convert and merge to PDF, then run OCR on the same packet."
         highlights={["Convert", "Merge", "OCR", "Library"]}
       />
@@ -66,9 +76,42 @@ export default function HomeScreen() {
         </View>
       </Section>
 
-      <Pressable onPress={logout} style={{ marginTop: 28 }}>
-        <Text style={{ textDecorationLine: "underline", color: colors.ink, fontFamily: fonts.medium }}>Sign out</Text>
-      </Pressable>
+      <Section>
+        <Card>
+          <CardBody>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: colors.ink,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: colors.paper, fontFamily: fonts.bold, fontSize: 18 }}>
+                  {(profile?.name || "O").trim().charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 10, letterSpacing: 1.4, textTransform: "uppercase", color: colors.stamp, fontFamily: fonts.semibold }}>
+                  Signed in
+                </Text>
+                <Text style={{ marginTop: 3, fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }} numberOfLines={1}>
+                  {profile?.name || "Operator"}
+                </Text>
+                <Text style={{ marginTop: 2, color: colors.muted, fontSize: 12 }} numberOfLines={1}>
+                  {profile?.email || "This workspace session"}
+                </Text>
+              </View>
+            </View>
+          </CardBody>
+          <CardFoot>
+            <Button label="Sign out" tone="ghost" onPress={signOut} />
+          </CardFoot>
+        </Card>
+      </Section>
     </Screen>
   );
 }

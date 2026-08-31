@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { api, setToken } from "@/lib/api";
+import { CreditFooter } from "@/components/CreditFooter";
+import { PasswordField } from "@/components/PasswordField";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -29,8 +31,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5">
+    <main className="flex min-h-screen flex-col bg-paper text-ink">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
         <p className="kicker">Smart Documents Hub</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight">Create workspace</h1>
         <p className="mt-2 text-sm text-ink/70">One account for convert, merge, OCR, and questions on the same files.</p>
@@ -52,18 +54,19 @@ export default function RegisterPage() {
               required
             />
           </label>
-          <label className="block text-sm">
-            Password
-            <input
-              className="field"
+          <div>
+            <label className="text-sm" htmlFor="register-password">
+              Password
+            </label>
+            <PasswordField
+              id="register-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              type="password"
               minLength={8}
               autoComplete="new-password"
               required
             />
-          </label>
+          </div>
           {error ? <p className="text-sm text-stamp">{error}</p> : null}
           <button disabled={busy} className="btn-ink w-full">
             {busy ? "Creating…" : "Create account"}
@@ -73,6 +76,7 @@ export default function RegisterPage() {
           Already registered
         </Link>
       </div>
+      <CreditFooter />
     </main>
   );
 }

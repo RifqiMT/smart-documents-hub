@@ -1,7 +1,8 @@
 # Architecture
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
+**Aligned with source:** 31 August 2026  
 **Related:** [Technical guidelines](./TECH_GUIDELINES.md), [API](./API.md), [Data model](./DATA_MODEL.md), [Guardrails](./GUARDRAILS.md)
 
 ---
@@ -26,7 +27,7 @@ flowchart LR
 | Package | Path | Runtime |
 | --- | --- | --- |
 | API | `apps/api` | Uvicorn / FastAPI, SQLAlchemy, conversion, OCR, Groq proxy |
-| Web | `apps/web` | Next.js 15 App Router, React 19, Tailwind |
+| Web | `apps/web` | Next.js 15.5 App Router, React 19, Tailwind |
 | Mobile | `apps/mobile` | Expo 52, Expo Router tabs |
 | Compose | `docker-compose.yml` | Postgres 16, Redis 7, API, worker, web |
 
@@ -140,7 +141,7 @@ Startup:
 4. `ensure_document_deleted_at_column` on `documents`
 5. Optional `seed_demo_user`
 
-There is no Alembic in 1.0.0. Additive columns are the migration strategy.
+There is no Alembic in this version. Additive columns are the migration strategy.
 
 ### 4.2 Object storage
 
@@ -180,13 +181,13 @@ OCR raster: PDF pages at scale 3.0; images at scale 2.0.
 
 ### 6.1 Web
 
-App Router. Public: `/`, `/login`, `/register`. Authenticated group `src/app/app/*` with client layout that redirects if `getToken()` is empty or `/auth/me` fails.
+App Router. Public: `/`, `/login`, `/register`. Authenticated group `src/app/app/*` with client layout that redirects if `getToken()` is empty or `/auth/me` fails. Settings is hash-sectioned (`#profile`, `#password`, `#model`). After a profile save, `PROFILE_UPDATED_EVENT` refreshes the rail name.
 
 `api.enqueue` posts a job then polls `/jobs/{id}`. Downloads use `fetch` with Authorization and a blob link (not a naked `<a href>`), because the API requires a bearer token.
 
 ### 6.2 Mobile
 
-Expo Router: `app/index.tsx` gate, `app/login.tsx`, `app/(tabs)/*`. Token via `expo-secure-store`. Document picker, image picker, sharing. Same REST paths as web.
+Expo Router: `app/index.tsx` gate, `app/login.tsx` (no register route), `app/(tabs)/*`. Token via `expo-secure-store`. Document picker, image picker, sharing. Same REST paths as web except the client omits `register`. Convert chips omit RTF. Settings segments: Profile / Password / Model.
 
 ---
 

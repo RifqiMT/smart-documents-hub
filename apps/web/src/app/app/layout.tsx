@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
+  ChevronDown,
+  ChevronRight,
   FileOutput,
   FolderOpen,
   GraduationCap,
@@ -17,8 +19,9 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { api, clearToken, getToken, type User } from "@/lib/api";
-import { ConfirmProvider } from "@/components/ConfirmDialog";
+import { api, clearToken, getToken, logout, PROFILE_UPDATED_EVENT, type User } from "@/lib/api";
+import { ConfirmProvider, useConfirm } from "@/components/ConfirmDialog";
+import { CreditFooter } from "@/components/CreditFooter";
 
 const NAV = [
   {
@@ -53,10 +56,20 @@ const NAV = [
 const FLAT_NAV = NAV.flatMap((group) => group.items);
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ConfirmProvider>
+      <AppChrome>{children}</AppChrome>
+    </ConfirmProvider>
+  );
+}
+
+function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const confirm = useConfirm();
   const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!getToken()) {
@@ -73,11 +86,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
+    function onProfile(event: Event) {
+      const next = (event as CustomEvent<User>).detail;
+      if (next) setUser(next);
+    }
+    window.addEventListener(PROFILE_UPDATED_EVENT, onProfile);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onProfile);
+  }, []);
+
+  useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
-  function logout() {
-    clearToken();
+  async function signOut() {
+    if (signingOut) return;
+    const ok = await confirm({
+      title: "Sign out",
+      confirmLabel: "Sign out",
+      cancelLabel: "Stay signed in",
+      tone: "neutral",
+      message: "Leave this workspace on this device?",
+      detail: "The next person at this desk will need to sign in to open this library.",
+    });
+    if (!ok) return;
+    setSigningOut(true);
+    logout();
     router.replace("/login");
   }
 
@@ -89,11 +122,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     [pathname]
   );
 
-  const initial = (user?.name || "O").trim().charAt(0).toUpperCase();
+  const name = user?.name || "Operator";
+  const initial = name.trim().charAt(0).toUpperCase();
 
   return (
-    <ConfirmProvider>
-      <div className="app-shell min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="app-shell min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       {open ? (
         <button
           type="button"
@@ -143,23 +176,43 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="border-t border-white/10 px-4 py-4">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-sm font-bold text-ink">
-              {initial}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm text-paper">{user?.name || "Operator"}</p>
-              <p className="truncate text-xs text-white/45">{user?.email}</p>
+        <div className="rail-profile">
+          {user ? (
+            <Link href="/app/settings" className="rail-profile-main group" aria-label="Open signed-in profile and settings">
+              <span className="rail-profile-avatar">
+                {initial}
+                <span
+                  className={`rail-profile-dot ${user.groq_configured ? "bg-forest" : "bg-rule"}`}
+                  title={user.groq_configured ? "Language model connected" : "Language model not connected"}
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-stamp">Signed in</span>
+                <span className="mt-0.5 block truncate text-sm font-bold leading-tight tracking-tight">{name}</span>
+                <span className="mt-0.5 block truncate text-[11px] leading-snug text-ink/50">{user.email}</span>
+              </span>
+              <ChevronRight
+                size={16}
+                className="shrink-0 text-ink/30 transition duration-200 group-hover:translate-x-0.5 group-hover:text-ink/60"
+                aria-hidden
+              />
+            </Link>
+          ) : (
+            <div className="flex items-center gap-3 px-3 pb-2.5 pt-3.5" aria-hidden>
+              <span className="skeleton h-11 w-11 rounded-full" />
+              <span className="min-w-0 flex-1 space-y-1.5">
+                <span className="skeleton block h-2 w-14 rounded" />
+                <span className="skeleton block h-3.5 w-24 rounded" />
+                <span className="skeleton block h-2.5 w-32 rounded" />
+              </span>
             </div>
+          )}
+          <div className="border-t border-ink/10 bg-white/55 px-2.5 py-2.5">
+            <button type="button" onClick={signOut} disabled={signingOut} className="rail-profile-signout">
+              <LogOut size={15} strokeWidth={1.75} />
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
           </div>
-          <button
-            onClick={logout}
-            className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-widest text-white/70 hover:text-white"
-          >
-            <LogOut size={13} />
-            Sign out
-          </button>
         </div>
       </aside>
 
@@ -179,7 +232,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <p className="hidden text-xs text-ink/45 sm:block">Smart Documents Hub · Workspace</p>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {user?.groq_configured ? (
               <span className="hidden rounded-full bg-forest/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-forest sm:inline">
                 Model on
@@ -189,17 +242,124 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 Connect model
               </Link>
             )}
-            <span className="hidden h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-paper md:inline-flex">
-              {initial}
-            </span>
-            <button onClick={logout} className="text-sm text-ink/70 underline-offset-4 hover:underline lg:hidden">
-              Sign out
-            </button>
+            <HeaderProfile
+              name={name}
+              email={user?.email}
+              initial={initial}
+              groqConfigured={user?.groq_configured}
+              loaded={Boolean(user)}
+              signingOut={signingOut}
+              onSignOut={signOut}
+            />
           </div>
         </header>
         <main className="canvas flex-1">{children}</main>
+        <CreditFooter />
       </div>
     </div>
-    </ConfirmProvider>
+  );
+}
+
+function HeaderProfile({
+  name,
+  email,
+  initial,
+  groqConfigured,
+  loaded,
+  signingOut,
+  onSignOut,
+}: {
+  name: string;
+  email?: string;
+  initial: string;
+  groqConfigured?: boolean;
+  loaded: boolean;
+  signingOut: boolean;
+  onSignOut: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    function onPointer(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="header-profile">
+      <button
+        type="button"
+        className="header-profile-btn"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label="Signed-in profile"
+        onClick={() => setOpen((value) => !value)}
+      >
+        {loaded ? (
+          <span className="header-profile-avatar">{initial}</span>
+        ) : (
+          <span className="skeleton h-8 w-8 rounded-full" />
+        )}
+        <span className="hidden min-w-0 sm:block">
+          <span className="block truncate text-left text-sm font-semibold leading-tight tracking-tight">{name}</span>
+        </span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-ink/40 transition duration-200 ${open ? "rotate-180" : ""}`}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <div className="profile-menu" role="dialog" aria-label="Signed-in profile">
+          <div className="bg-gradient-to-b from-paper to-white px-4 pb-3.5 pt-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stamp">Signed in</p>
+            <div className="mt-2.5 flex items-center gap-3">
+              <span className="header-profile-avatar h-12 w-12 text-base">{initial}</span>
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-bold tracking-tight">{name}</p>
+                <p className="mt-0.5 truncate text-xs text-ink/55">{email || "This workspace session"}</p>
+                <p className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${groqConfigured ? "bg-forest/10 text-forest" : "bg-ink/5 text-ink/40"}`}>
+                  {groqConfigured ? "Model on" : "Model off"}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="space-y-0.5 border-t border-ink/10 bg-white p-1.5">
+            <Link
+              href="/app/settings"
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm font-semibold text-ink transition duration-200 hover:bg-paper"
+              onClick={() => setOpen(false)}
+            >
+              <Settings size={16} strokeWidth={1.75} />
+              Profile & settings
+              <ChevronRight size={14} className="ml-auto text-ink/30" aria-hidden />
+            </Link>
+            <button
+              type="button"
+              className="profile-menu-signout"
+              disabled={signingOut}
+              onClick={() => {
+                setOpen(false);
+                onSignOut();
+              }}
+            >
+              <LogOut size={16} strokeWidth={1.75} />
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }

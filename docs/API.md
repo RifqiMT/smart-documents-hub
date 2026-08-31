@@ -1,9 +1,10 @@
 # API Reference
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Base URL (local):** `http://localhost:8000`  
-**Interactive contract:** `http://localhost:8000/docs` (OpenAPI generated from FastAPI + Pydantic)
+**Interactive contract:** `http://localhost:8000/docs` (OpenAPI generated from FastAPI + Pydantic)  
+**Aligned with source:** 31 August 2026
 
 This page describes the HTTP API as shipped. Field meanings are in [VARIABLES.md](./VARIABLES.md). Auth and isolation rules are in [Guardrails](./GUARDRAILS.md).
 
@@ -44,6 +45,22 @@ Create an operator and return a token.
 ### `GET /auth/me`
 
 **Responses:** `200 UserOut` (`id`, `email`, `name`, `created_at`, `groq_configured`); `401`.
+
+### `PATCH /auth/me`
+
+Update the display name shown in the workspace chrome.
+
+**Body (`UserProfileUpdate`):** `name` (1–120 characters). The API strips whitespace; a blank result returns `422`.
+
+**Responses:** `200 UserOut`; `401`; `422`.
+
+### `POST /auth/password`
+
+Replace the sign-in password. Does not return a body.
+
+**Body (`PasswordChange`):** `current_password` (min 1), `new_password` (min 8).
+
+**Responses:** `204`; `400` if the new password equals the current one; `401` if the token is missing or the current password is wrong; `422` validation.
 
 `TokenResponse`: `{ "access_token": "<jwt>", "token_type": "bearer" }`.
 
@@ -137,7 +154,7 @@ On success the merged PDF is classified and stored with an `OcrResult` like OCR.
 
 ### `POST /jobs/ocr`
 
-**Body (`OcrRequest`):** `document_id`, `convert_if_needed` default `true`.
+**Body (`OcrRequest`):** `document_id`, `convert_if_needed` default `true` (accepted and stored on job `meta`; OCR always converts non-PDF/non-image sources regardless of the flag).
 
 `JobOut` fields: `id`, `type`, `status`, `input_document_ids`, `output_document_id`, `ocr_result_id`, `error_message`, `meta`, `duration_ms`, `created_at`, `started_at`, `completed_at`.
 
@@ -265,7 +282,7 @@ Clears attempts, keeps questions. `404` if no set.
 
 ## 10. Client helpers
 
-Web `apps/web/src/lib/api.ts` and mobile `apps/mobile/lib/api.ts` wrap the same paths. Downloads add the bearer header and save a blob. Web convert/merge/OCR use `enqueue` polling.
+Web `apps/web/src/lib/api.ts` and mobile `apps/mobile/lib/api.ts` wrap the same paths (`updateProfile`, `changePassword`, documents, jobs, OCR, stats, Groq, brief, chat, quiz). Downloads add the bearer header and save a blob. Web convert/merge/OCR use `enqueue` polling. Mobile has no `register` helper.
 
 ---
 
@@ -274,7 +291,7 @@ Web `apps/web/src/lib/api.ts` and mobile `apps/mobile/lib/api.ts` wrap the same 
 | Code | Meaning |
 | --- | --- |
 | 200 | JSON success |
-| 204 | Delete success |
+| 204 | Delete success, or password change success |
 | 400 | Business rule (unsupported type, no Groq key, no text, bad target) |
 | 401 | Missing/invalid token or bad login |
 | 404 | Not found or not owned |

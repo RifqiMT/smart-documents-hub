@@ -1,10 +1,11 @@
 # Extraction Schema (`smartdocs.extraction.v2`)
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Producer:** `build_extracted_document` in `apps/api/app/services/extract.py`  
 **Consumers:** `GET /ocr/{id}`, `GET /ocr/{id}/json`, web OCR page, mobile OCR tab  
-**Field dictionary:** [VARIABLES.md](./VARIABLES.md) §7
+**Field dictionary:** [VARIABLES.md](./VARIABLES.md) §7  
+**Aligned with source:** 31 August 2026
 
 Empty strings, empty arrays, and empty objects are **dropped** (`_drop_empty`). Clients must tolerate missing keys.
 

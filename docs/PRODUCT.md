@@ -1,9 +1,10 @@
 # Product Documentation
 
 **Product name:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Document type:** Comprehensive product documentation  
-**Surfaces:** Next.js web console, Expo iOS/Android app, FastAPI service
+**Surfaces:** Next.js web console, Expo iOS/Android app, FastAPI service  
+**Aligned with source:** 31 August 2026
 
 ---
 
@@ -34,7 +35,7 @@ For operations, finance, compliance, and field teams who receive mixed document 
 | Extraction is complete, not sparse | The JSON keeps labeled fields *and* unlabeled leftover text. |
 | Language model is opt-in | Groq is per operator, encrypted at rest, and never required for convert/OCR. |
 | Grounded answers only | Q&A and practice questions may use only the file; otherwise Q&A must say the file does not say. |
-| Operator-grade visual language | Paper, ink, and stamp colors; serif titles; no decorative chrome. |
+| Operator-grade visual language | Paper, ink, and stamp colors; **Manrope** for titles and body; no decorative chrome. |
 
 ---
 
@@ -129,7 +130,11 @@ Workspace-scoped overview with a **scope** of `existing` (default), `deleted`, o
 
 ### 4.7 Account and settings
 
-Register (email, name, password ≥ 8 characters), sign in, inspect `/auth/me`, save or clear a Groq API key (validated against Groq’s models endpoint), and choose a model. The shipped catalog is GPT-OSS 120B (default), GPT-OSS 20B (faster), and Qwen 3.6 27B (preview). Retired Llama and Gemma ids stored on older rows map through `MODEL_ALIASES`. If the chosen model is rejected, Groq retries `openai/gpt-oss-20b` then `qwen/qwen3.6-27b`.
+Register on the web (email, name, password ≥ 8 characters), sign in on web or mobile, inspect `/auth/me`, **update the display name** (`PATCH /auth/me`), **change the password** after verifying the current one (`POST /auth/password`), save or clear a Groq API key (validated against Groq’s models endpoint), and choose a model. The shipped catalog is GPT-OSS 120B (default), GPT-OSS 20B (faster), and Qwen 3.6 27B (preview). Retired Llama and Gemma ids stored on older rows map through `MODEL_ALIASES`. If the chosen model is rejected, Groq retries `openai/gpt-oss-20b` then `qwen/qwen3.6-27b`.
+
+Web Settings is three hash-routed panels (`#profile`, `#password`, `#model`). Mobile Settings uses the same three segments. The mobile app does **not** ship a register screen; operators register on the web (or via `POST /auth/register`) and then sign in on the phone.
+
+Password fields can reveal or hide the typed value. Settings shows a client-side strength hint for a new password; the API still requires only eight characters.
 
 ---
 
@@ -180,6 +185,7 @@ Detailed stories are in [User stories](./USER_STORIES.md).
 5. **Read an invoice** — OCR → category Invoice → labeled Vendor / Invoice number / Total → download JSON.
 6. **Ask a question** — save Groq key → open file → Write a brief → ask “When is this due?”
 7. **Review the desk** — Statistics → Existing / Deleted / All, 14-day activity, pipeline success, and confidence mix.
+8. **Keep the account current** — Settings → Profile (display name) or Password (current + new).
 
 ---
 
@@ -234,7 +240,7 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | Worker | Redis list `smartdocs:jobs` + `python -m app.worker` | Convert and OCR off the request thread |
 | Data | SQLite local / PostgreSQL 16 Docker | Users, documents (soft delete), jobs, OCR, insights, chat, quizzes |
 | Files | Local disk (`STORAGE_DIR`) | Object-key layout `{user_id}/originals|outputs|previews|tmp/` |
-| Web | Next.js 15, React 19, Tailwind | Operator console |
+| Web | Next.js 15.5, React 19, Tailwind | Operator console |
 | Mobile | Expo 52, React Native 0.76, Expo Router | iOS/Android client |
 | OCR | Tesseract when present; RapidOCR (ONNX) otherwise; `pdf-text` for native PDFs | Text capture |
 | Office | LibreOffice when present; Python fallbacks | High-fidelity conversion |
@@ -251,7 +257,7 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | Uvicorn | 0.34.0 |
 | SQLAlchemy | 2.0.36 |
 | Pydantic | 2.10.4 |
-| Next.js | 15.1.x |
+| Next.js | 15.5.x (`^15.5.23`) |
 | React (web) | 19 |
 | Tailwind CSS | 3.4.17 |
 | Recharts | 2.15.0 |
@@ -281,11 +287,11 @@ Full rules: [Technical guidelines](./TECH_GUIDELINES.md) and [Architecture](./AR
 | `/app/documents` | Library |
 | `/app/documents/[id]` | Document detail, OCR, brief, chat, practice |
 | `/app/stats` | Statistics |
-| `/app/settings` | Groq key and model |
+| `/app/settings` | Profile, password, Groq key and model |
 
 ### Mobile tabs
 
-Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Library, Stats, Settings.
+Home, Convert, Merge, OCR, Q&A (Ask and Practice modes), Library, Stats, Settings (Profile / Password / Model). Mobile has **login only** (no register route). Convert targets on mobile omit RTF; the API still accepts `rtf`.
 
 ---
 
@@ -306,7 +312,7 @@ Quantitative targets live in [Metrics and OKRs](./METRICS.md).
 
 ## 14. Out of scope (current version)
 
-These are not product claims in 1.0.0:
+These are not product claims in the current version:
 
 - Multi-workspace organizations, roles, or SSO.
 - Shared inboxes or assignment queues.

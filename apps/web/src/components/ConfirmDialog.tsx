@@ -12,14 +12,13 @@ import {
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
 
-export type ConfirmOptions = {
+type ConfirmOptions = {
   title: string;
   message: ReactNode;
   detail?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "danger" | "neutral";
-  busyLabel?: string;
 };
 
 type PendingConfirm = ConfirmOptions & {
@@ -67,7 +66,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           confirmLabel={pending.confirmLabel}
           cancelLabel={pending.cancelLabel}
           tone={pending.tone}
-          busyLabel={pending.busyLabel}
           onCancel={() => close(false)}
           onConfirm={() => close(true)}
         />
@@ -84,13 +82,10 @@ function ConfirmDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   tone = "danger",
-  busy = false,
-  busyLabel = "Working…",
   onCancel,
   onConfirm,
 }: ConfirmOptions & {
   open: boolean;
-  busy?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -111,14 +106,14 @@ function ConfirmDialog({
     const focusTarget = isDanger ? cancelRef.current : confirmRef.current;
     focusTarget?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onCancel();
+      if (event.key === "Escape") onCancel();
     }
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, busy, onCancel, isDanger]);
+  }, [open, onCancel, isDanger]);
 
   if (!open || !mounted) return null;
 
@@ -128,7 +123,6 @@ function ConfirmDialog({
         type="button"
         className="confirm-scrim-hit"
         aria-label="Dismiss dialog"
-        disabled={busy}
         onClick={onCancel}
       />
       <div
@@ -156,17 +150,16 @@ function ConfirmDialog({
           ) : null}
         </div>
         <div className="confirm-actions">
-          <button ref={cancelRef} type="button" className="btn-ghost w-full sm:w-auto" disabled={busy} onClick={onCancel}>
+          <button ref={cancelRef} type="button" className="btn-ghost w-full sm:w-auto" onClick={onCancel}>
             {cancelLabel}
           </button>
           <button
             ref={confirmRef}
             type="button"
             className={`w-full sm:w-auto ${isDanger ? "btn-stamp" : "btn-ink"}`}
-            disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? busyLabel : confirmLabel}
+            {confirmLabel}
           </button>
         </div>
       </div>

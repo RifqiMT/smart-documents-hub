@@ -1,8 +1,9 @@
 # Traceability Matrix
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Type:** Enterprise requirements traceability  
+**Aligned with source:** 31 August 2026  
 **Related:** [PRD](./PRD.md), [User stories](./USER_STORIES.md), [Personas](./PERSONAS.md), [Features](./FEATURES.md)
 
 This matrix is the binding map from **who** and **why** to **what was built** and **how it is verified**. IDs are stable; do not reuse an ID for a different meaning.
@@ -21,7 +22,7 @@ This matrix is the binding map from **who** and **why** to **what was built** an
 | PM-* / KR* | Metric / key result | METRICS.md |
 | TC-* | Test case (automated or manual) | this file |
 
-Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped with documented gaps; **Eval** = verified offline or manually; **Out** = explicitly non-goal.
+Coverage status: **Covered** = shipped in source; **Partial** = shipped with documented gaps; **Eval** = verified offline or manually; **Out** = explicitly non-goal.
 
 ---
 
@@ -29,12 +30,12 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 
 | Persona | Goals served | Primary stories |
 | --- | --- | --- |
-| P-OPS Amina | G-1, G-2 | US-AUTH-01, US-CVT-01, US-CVT-02, US-CVT-03, US-MRG-01, US-LIB-01, US-OVR-01, US-LLM-02, US-LLM-04 |
+| P-OPS Amina | G-1, G-2 | US-AUTH-01, US-AUTH-05, US-AUTH-06, US-CVT-01, US-CVT-02, US-CVT-03, US-MRG-01, US-LIB-01, US-OVR-01, US-LLM-02, US-LLM-04 |
 | P-AP Luis | G-3, G-4, G-5 | US-OCR-01, US-OCR-02, US-OCR-03, US-STA-01, US-LLM-03, US-LLM-04 |
-| P-KYC Priya | G-5, G-6 | US-OCR-01, US-OCR-02, US-OCR-03, US-LLM-01, US-LLM-02, US-LLM-03, US-LLM-04, US-LIB-02 |
-| P-FLD Noah | G-1, G-2 | US-MOB-01, US-CVT-01, US-MRG-01, US-OCR-01 |
+| P-KYC Priya | G-5, G-6 | US-OCR-01, US-OCR-02, US-OCR-03, US-LLM-01, US-LLM-02, US-LLM-03, US-LLM-04, US-LIB-02, US-AUTH-06 |
+| P-FLD Noah | G-1, G-2 | US-MOB-01, US-CVT-01, US-MRG-01, US-OCR-01, US-AUTH-02 |
 | P-LEAD Helen | G-7 | US-STA-01, US-STA-02, US-OVR-01 |
-| P-IT Jordan | G-1, G-8 | US-OPS-01, US-OPS-02, US-AUTH-04, US-LLM-01 |
+| P-IT Jordan | G-1, G-8 | US-OPS-01, US-OPS-02, US-AUTH-04, US-LLM-01, US-AUTH-06 |
 
 ---
 
@@ -51,6 +52,8 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | FR-AUTH-05 | US-AUTH-02 | FEAT-AUTH | `GET /auth/me` | `routers/auth.py` | `test_llm.py` uses me/settings | Covered |
 | FR-AUTH-06 | US-AUTH-02, US-AUTH-03 | FEAT-AUTH | Client storage | `apps/web/src/lib/api.ts`, `apps/mobile/lib/api.ts` | TC-AUTH-05 | Covered |
 | FR-AUTH-07 | US-AUTH-04 | FEAT-AUTH | Startup seed | `seed.py` | TC-AUTH-06 | Covered |
+| FR-AUTH-08 | US-AUTH-05 | FEAT-AUTH | `PATCH /auth/me` | `routers/auth.py` `update_profile` | `test_auth.py` | Covered |
+| FR-AUTH-09 | US-AUTH-06 | FEAT-AUTH | `POST /auth/password` | `routers/auth.py` `change_password` | `test_auth.py` | Covered |
 
 ### 3.2 Documents
 
@@ -135,7 +138,9 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | FR-WEB-05 | US-OCR-03 | FEAT-EXT | `/ocr/{id}/json` | `ocr/page.tsx` | TC-WEB-05 | Covered |
 | FR-WEB-06 | US-STA-01 | FEAT-STA | — | `stats/page.tsx` | TC-WEB-06 | Covered |
 | FR-WEB-07 | US-AUTH-02 | FEAT-AUTH | — | `app/layout.tsx` | TC-WEB-07 | Covered |
+| FR-WEB-08 | US-AUTH-05, US-AUTH-06 | FEAT-AUTH | `PATCH /auth/me`, `POST /auth/password` | `settings/page.tsx`, `PasswordField.tsx` | TC-WEB-08 | Covered |
 | FR-MOB-01–03 | US-MOB-01 | FEAT-MOB | Same API | `apps/mobile/**` | TC-MOB-01 | Covered |
+| FR-MOB-04 | US-AUTH-05, US-AUTH-06, US-MOB-01 | FEAT-MOB | Profile / Password / Model | `apps/mobile/app/(tabs)/settings.tsx` | TC-MOB-02 | Covered |
 | FR-OPS-01 | US-OPS-01 | FEAT-OPS | `GET /health` | `routers/health.py` | TC-OPS-01 | Covered |
 | FR-OPS-02 | US-MOB-01 | FEAT-OPS | CORS | `main.py` | TC-OPS-02 | Covered |
 | FR-OPS-03 | US-OPS-01 | FEAT-OPS | Compose | `docker-compose.yml` | TC-OPS-03 | Covered |
@@ -156,7 +161,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | NFR-10 | US-OPS-02 | FEAT-OPS | README, guardrails | TC-SEC-01 | Covered (doc) |
 | NFR-11 | US-OPS-02 | FEAT-OPS | README, guardrails | TC-SEC-02 | Covered (doc) |
 | NFR-12 | — | FEAT-QA | `apps/api/tests/*` | The tests themselves | Covered |
-| UX-01–10 | — | FEAT-WEB, FEAT-MOB | `globals.css`, `tailwind.config.ts`, mobile tabs | TC-UX-01 | Covered |
+| UX-01–13 | — | FEAT-WEB, FEAT-MOB | `globals.css`, `tailwind.config.ts`, `PasswordField`, `CreditFooter`, mobile tabs | TC-UX-01 | Covered |
 | DR-01–06 | US-LIB-01, US-LIB-02 | FEAT-LIB | `user_id` filters, `deleted_at` | TC-SEC-03, `test_stats.py` | Covered |
 
 ---
@@ -165,7 +170,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 
 | Feature ID | Name | Primary requirements |
 | --- | --- | --- |
-| FEAT-AUTH | Registration, login, JWT, demo seed | FR-AUTH-* |
+| FEAT-AUTH | Registration, login, JWT, profile, password, demo seed | FR-AUTH-* |
 | FEAT-LIB | Upload, list, view, filter, soft-delete | FR-DOC-* |
 | FEAT-JOB | Job ledger, queue, worker | FR-JOB-* |
 | FEAT-CVT | Convert and export | FR-CVT-01–05, 07, 08 |
@@ -187,12 +192,14 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 
 | Test ID | Type | What it proves | Location |
 | --- | --- | --- | --- |
-| TC-AUTH-01 | Auto/schema | Password min length 8; register issues token | `UserCreate`; manual register |
+| TC-AUTH-01 | Auto/schema | Password min length 8; register issues token | `UserCreate`; `test_auth.py` |
 | TC-AUTH-02 | Manual | Bad password → 401 | Login UI |
-| TC-AUTH-03 | Auto (indirect) | Missing bearer → 401 on settings/docs | `test_llm.py` fixtures |
+| TC-AUTH-03 | Auto (indirect) | Missing bearer → 401 on settings/docs | `test_llm.py`, `test_auth.py` fixtures |
 | TC-AUTH-04 | Review | JWT exp minutes from settings | `security.py` |
 | TC-AUTH-05 | Manual | Sign-out clears token | Web/mobile |
 | TC-AUTH-06 | Manual | Demo seed idempotent | `DEMO_SEED` |
+| TC-AUTH-07 | Auto | Profile name trim, blank 422, auth required | `test_auth.py` |
+| TC-AUTH-08 | Auto | Password change success, wrong current 401, same password 400 | `test_auth.py` |
 | TC-DOC-01–07 | Auto / API | Upload allow-list, size, isolation, download, soft delete, preview, text | `test_documents.py` |
 | TC-STA-01 | Auto | Overview formulas, scope existing/deleted/all, nested metrics | `test_stats.py` |
 | TC-JOB-01–05 | Manual / API | Status, errors, Redis fallback, poller, list cap | Jobs + worker |
@@ -201,8 +208,9 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | TC-OCR-01–08 | Auto + manual | Native text, providers, replace, GET refresh | `ocr.py`, `test_ocr_layout.py` |
 | Classify suite | Auto | Invoice, card vs job post, categories | `test_classify.py` |
 | LLM suite | Auto | Key validate/save/clear, brief, chat, quiz generate/answer/reset, no-text 400 | `test_llm.py`, `test_quiz.py` |
-| TC-WEB-01–07 | Manual | IA, chips, reorder, JSON, charts, auth gate | Web |
+| TC-WEB-01–08 | Manual | IA, chips, reorder, JSON, charts, auth gate, Settings sections | Web |
 | TC-MOB-01 | Manual | LAN URL, camera, tabs | Expo |
+| TC-MOB-02 | Manual | Settings Profile / Password / Model; no register route | Expo |
 | TC-OPS-01–07 | Manual | Health, CORS, Compose, DDL, README time | Ops |
 | TC-SEC-01–03 | Review | Secrets, Redis exposure, user_id isolation | Guardrails |
 | TC-UX-01 | Review | Tokens match design guidelines | Visual QA |
@@ -221,7 +229,7 @@ Coverage status: **Covered** = shipped in 1.0.0 source; **Partial** = shipped wi
 | KR2.x | FR-OCR-03–06, G-4, G-5 | Tests + gold set (eval) |
 | KR3.x | FR-LLM-06, G-6 | Prompt + `test_llm.py` + eval set |
 | KR6.x / PM-EXT-09–12 | FR-LLM-11–14, US-LLM-04 | `document_quizzes`, `compute_mastery` |
-| KR4.x | FR-OPS-*, G-8 | README, Compose, docs |
+| KR4.x | FR-OPS-*, G-8, FR-AUTH-08, FR-AUTH-09 | README, Compose, docs, `test_auth.py` |
 | KR5.x | FR-MOB-*, US-MOB-01 | Expo app |
 
 ---
@@ -251,4 +259,4 @@ When a requirement, story, or endpoint changes:
 4. Add or adjust a test in `apps/api/tests` when behavior is automatable.
 5. Record the change in [CHANGELOG.md](../CHANGELOG.md).
 
-A feature without a row in §3 is undocumented work and is not part of the 1.0.0 baseline until it is added here.
+A feature without a row in §3 is undocumented work and is not part of the product baseline until it is added here.

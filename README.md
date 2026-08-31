@@ -1,6 +1,6 @@
 # Smart Documents Hub
 
-**Version 1.0.0** (plus Unreleased practice and Groq catalog) — Convert, merge, read, classify, and (optionally) question or practice inbound documents from one workspace.
+**Version 1.0.0** (plus Unreleased practice, Groq catalog, and account settings) — Convert, merge, read, classify, and (optionally) question or practice inbound documents from one workspace.
 
 Smart Documents Hub is an operations workspace for the files a desk actually receives: phone photographs, scans, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, text, and PDF. Operators turn those files into PDFs or office/image exports, stitch ordered packets, run OCR with document-type classification, download a complete extraction JSON file, write a language-model brief, ask grounded questions about a single file, generate practice questions to master its topics, and review workspace statistics.
 
@@ -51,6 +51,7 @@ Full product brief: [`docs/PRODUCT.md`](./docs/PRODUCT.md). Requirements: [`docs
 | Practice | Generate questions from a file → answer → track topic mastery | FEAT-QUIZ |
 | Library | Browse, filter, view originals, download, soft-delete | FEAT-LIB |
 | Statistics | Quality, pipeline, engagement; Existing / Deleted / All | FEAT-STA |
+| Account | Display name, password, Groq key and model | FEAT-AUTH |
 | Mobile capture | Camera / library on iOS and Android | FEAT-MOB |
 
 Catalog: [`docs/FEATURES.md`](./docs/FEATURES.md). Stories: [`docs/USER_STORIES.md`](./docs/USER_STORIES.md).
@@ -71,7 +72,7 @@ Catalog: [`docs/FEATURES.md`](./docs/FEATURES.md). Stories: [`docs/USER_STORIES.
 | Workers | **Redis queue + dedicated worker** | Conversion and OCR are CPU-heavy. Scale workers independently of the API. |
 | Data | **PostgreSQL** (SQLite locally) | Documents, jobs, extracted fields, and aggregations. |
 | Files | **Object storage interface** | Local disk now; swap the same `LocalStorage` methods for S3/MinIO. |
-| Web | **Next.js 15** (React 19, Tailwind) | App Router console for convert / merge / OCR / Q&A / practice / stats / settings. |
+| Web | **Next.js 15.5** (React 19, Tailwind) | App Router console for convert / merge / OCR / Q&A / practice / stats / account settings. |
 | Mobile | **Expo 52 (React Native)** | One TypeScript client for iOS and Android, camera capture included. |
 | OCR | **Tesseract in Docker, RapidOCR locally** | Tesseract when the binary is present; RapidOCR (ONNX) when it is not. |
 | LLM | **Groq** (per-operator encrypted key) | Optional briefs, grounded Q&A, and practice questions. Convert/OCR do not require it. |
@@ -152,6 +153,8 @@ Copy `.env.example`. Canonical definitions, formulas, and examples: [`docs/VARIA
 | Variable | Default | Role |
 | --- | --- | --- |
 | `SECRET_KEY` | example string | JWT HMAC and Fernet wrapping of Groq keys — **change in production** |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | JWT lifetime in minutes (7 days) |
+| `ALGORITHM` | `HS256` | JWT signing algorithm |
 | `DATABASE_URL` | SQLite `./data/smartdocs.db` | Postgres in Compose |
 | `REDIS_URL` | `redis://localhost:6379/0` | Job queue |
 | `WORKER_QUEUE` | `false` locally; `true` on Compose API | Push jobs to Redis |
@@ -167,11 +170,12 @@ Copy `.env.example`. Canonical definitions, formulas, and examples: [`docs/VARIA
 
 ## Security notes
 
-- Change `SECRET_KEY` before any shared deployment. Rotating it invalidates sessions **and** stored Groq keys.
+- Change `SECRET_KEY` before any shared deployment. Rotating it invalidates sessions **and** stored Groq keys. It does not reset operator passwords.
 - The demo user is created only when `DEMO_SEED=true`. Do not enable it on a public host.
 - Put TLS and (if required) an identity proxy in front of the API in production.
 - Do not expose the worker Redis port publicly.
 - Groq keys are per operator, encrypted at rest; the API returns a hint only.
+- Operators change passwords from Settings after proving the current password (`POST /auth/password`).
 - Reports and deploy checklist: [`SECURITY.md`](./SECURITY.md).
 
 ---

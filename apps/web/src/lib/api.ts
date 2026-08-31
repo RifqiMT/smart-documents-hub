@@ -1,6 +1,6 @@
 /** HTTP client for the Smart Documents Hub API. Field meanings: docs/VARIABLES.md. Contract: docs/API.md. */
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "sdh_token";
 
 export type User = {
@@ -11,7 +11,7 @@ export type User = {
   groq_configured?: boolean;
 };
 
-export type GroqModelOption = {
+type GroqModelOption = {
   id: string;
   label: string;
   note?: string;
@@ -54,7 +54,7 @@ export type QuizQuestion = {
   explanation: string | null;
 };
 
-export type QuizTopicMastery = {
+type QuizTopicMastery = {
   topic: string;
   score: number;
   attempts: number;
@@ -210,6 +210,18 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+/** End the signed-in session on this device by dropping the stored bearer token. */
+export function logout() {
+  clearToken();
+}
+
+export const PROFILE_UPDATED_EVENT = "sdh-profile-updated";
+
+export function emitProfileUpdated(user: User) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, { detail: user }));
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
@@ -245,6 +257,10 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<{ access_token: string }>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   me: () => request<User>("/auth/me"),
+  updateProfile: (body: { name: string }) =>
+    request<User>("/auth/me", { method: "PATCH", body: JSON.stringify(body) }),
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    request<void>("/auth/password", { method: "POST", body: JSON.stringify(body) }),
   documents: () => request<Document[]>("/documents"),
   document: (id: string) => request<Document>(`/documents/${id}`),
   deleteDocument: (id: string) => request<void>(`/documents/${id}`, { method: "DELETE" }),

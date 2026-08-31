@@ -22,6 +22,8 @@ source .venv/bin/activate   # if you created the venv there
 python -m pytest tests
 ```
 
+Auth profile and password coverage lives in `tests/test_auth.py`.
+
 ## Pull requests
 
 - Prefer small, reviewable changes (convert vs OCR vs docs).

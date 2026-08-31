@@ -1,9 +1,10 @@
 # Design Guidelines
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Surfaces:** Next.js web console (`apps/web`), Expo mobile app (`apps/mobile`)  
-**Character:** An operations desk, not a consumer chatbot. Paper, ink, a red stamp, and a forest mark for “good work.”
+**Character:** An operations desk, not a consumer chatbot. Paper, ink, a red stamp, and a forest mark for “good work.”  
+**Aligned with source:** 31 August 2026
 
 These guidelines describe the **shipped** visual system. New screens should reuse tokens and components rather than introducing a second palette.
 
@@ -15,7 +16,7 @@ These guidelines describe the **shipped** visual system. New screens should reus
 2. **Stamp for irreversible or extractive acts.** The stamp red is for OCR extract, primary marketing CTA, and errors — not for every button.
 3. **Ink for commitment.** Filled ink buttons confirm convert/merge/save. Outline ink is secondary.
 4. **One family, two weights.** **Manrope** is used for headings and body (same approach as [UMKM Hub](https://umkm-hub-web.vercel.app/)). Titles are extra-bold with tight tracking; UI copy is regular/semibold.
-5. **One theme in 1.0.0.** There is no dark-mode product theme. The sidebar is dark; the canvas is paper. Mobile follows the same colors.
+5. **One theme.** There is no dark-mode product theme. The sidebar is dark; the canvas is paper. Mobile follows the same colors. `viewport.colorScheme` is `light`.
 6. **Errors are readable.** API `detail` strings appear in stamp color; do not toast them away.
 7. **Charts use the same ink/stamp/forest family** so Statistics belongs to the same desk.
 
@@ -48,10 +49,7 @@ Defined in `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`, and mo
   --forest: #1f4d3a;
   --rule: #d6cbb8;
   --rail: #221e1a;
-  --muted: #5c564e;
-  --grid: #e5d9c6;
-  --radius: 1rem;
-  --radius-sm: 0.65rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sdh-bundle: 1; /* StyleRecovery sentinel — production stylesheet loaded */
 }
 ```
@@ -61,7 +59,7 @@ Defined in `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`, and mo
 | Token | Hex | Role |
 | --- | --- | --- |
 | Sepia | `#7C5A2B` | Tailwind `sepia`; supporting warm accent (use sparingly) |
-| Grid | `#E5D9C6` | Chart grid (`--grid`) |
+| Grid | `#E5D9C6` | Chart grid (Recharts `CartesianGrid` / ring strokes) |
 | Inactive (mobile) | `#8A8175` | Inactive tab labels |
 
 ### 2.2 Chrome and sidebar
@@ -95,7 +93,7 @@ The authenticated web chrome is a two-value theme: **dark rail** + **paper canva
 | Sidebar | `#221e1a` | Paper | White/10 |
 | Active nav item | Paper | Ink | None (block) |
 | Error text | — | Stamp | — |
-| Disabled control | Same as enabled | 50% opacity | — |
+| Credit footer | Paper | Ink/45 copy | Ink/10 top rule; icon buttons white/80 |
 
 Do **not** introduce a second card background (grey-100, zinc, etc.) on web. White on paper is the only raised surface.
 
@@ -139,7 +137,7 @@ Do **not** introduce a second card background (grey-100, zinc, etc.) on web. Whi
 | Success | Forest or plain ink | Prefer copy (“Key saved”) over green toasts; forest is for charts and rare positive marks |
 | Disabled | 50% opacity | Buttons with `disabled:opacity-50` |
 
-There is no dedicated “warning orange” in 1.0.0. Do not add one without updating this document.
+There is no dedicated “warning orange.” Do not add one without updating this document. Password-strength step 2 uses **sepia**, not orange.
 
 ### 2.7 Contrast notes
 
@@ -249,9 +247,11 @@ Disabled: `disabled:opacity-50`. Minimum copy: verb + object (“Extract & categ
 
 ### 5.4 Forms
 
-- Settings: white panel, stamp kicker “Language model”, Manrope product name “Groq”.
+- Settings: white panel with three sections — **Profile**, **Password**, **Language model**. Stamp kickers; Manrope titles. Web hash `#profile` / `#password` / `#model`. Mobile uses `SegmentedTabs`.
 - Inputs inherit Manrope; keep borders ink/10 or native.
-- Password and API key fields never echo values after save; show `hint` instead.
+- **PasswordField** (web) and **SecretField** (mobile): masked input plus Show / Hide (`.field-secret` / `.field-secret-toggle`). Never echo a stored hash or a Groq key after save; show `hint` instead. Hide the browser’s native reveal control (`::-ms-reveal`).
+- Password strength meter (Settings only): three segments. Score 1 = stamp, score 2 = sepia, score 3 = forest. Labels: “Too short”, “Usable”, “Strong enough for this desk.” Client hint only.
+- Groq key field uses the same secret pattern. Model choices are labeled radios (GPT-OSS 120B / 20B / Qwen 3.6 27B).
 
 ### 5.5 Uploader and document list
 
@@ -295,16 +295,17 @@ Shared web component `Uploader.tsx` / `DocumentList`.
 - Aside: white card “Accepted sources”.
 - Capability strip: numbered kickers 01–06, bold titles, top hairline `border-t border-ink/10`.
 
-### 5.11 Confirm dialog and style recovery
+### 5.11 Confirm dialog, credit footer, and style recovery
 
 - Destructive library delete uses `ConfirmDialog` (web). Do not fire `DELETE` or bulk-delete without an explicit confirm.
+- **CreditFooter** sits on the landing page, login, register, authenticated workspace chrome, and every mobile `Screen`. Copy: “Developed, managed, and maintained by Rifqi Tjahyono,” with LinkedIn and website icon links. Muted ink; do not turn it into a marketing banner.
 - `StyleRecovery` reloads once in production if `--sdh-bundle` is missing (stale HTML after redeploy). Do not enable that path in development.
 
 ### 5.12 Library filters
 
 - Facets: search, kind, format, classified type, OCR yes/no, sort.
 - Active filters summarize as removable chips on small screens.
-- Client-side only; do not invent a filtered list API for 1.0.x.
+- Client-side only; do not invent a filtered list API unless a later PRD requires it.
 
 ---
 
@@ -352,7 +353,7 @@ Voice: calm, specific, operations English. See LLM prompts in `apps/api/app/rout
 - Mobile permission strings explain camera and library use in `app.json`.
 - Hit targets: tab bar and `py-2` nav links; do not shrink chips below `px-3 py-1.5`.
 
-Known 1.0.0 gaps (do not pretend they are done): empty tables still need a dedicated empty-state illustration. Improvements must add tokens here first.
+Known gaps (do not pretend they are done): empty tables still need a dedicated empty-state illustration. Improvements must add tokens here first.
 
 ---
 
@@ -360,13 +361,13 @@ Known 1.0.0 gaps (do not pretend they are done): empty tables still need a dedic
 
 | Screen | Key components | Palette notes |
 | --- | --- | --- |
-| `/` | Header, hero, capability grid, sources aside | Stamp CTA |
-| `/login`, `/register` | Auth form, ink submit | Paper canvas |
+| `/` | Header, hero, capability grid, sources aside, `CreditFooter` | Stamp CTA |
+| `/login`, `/register` | Auth form, `PasswordField`, ink submit, `CreditFooter` | Paper canvas |
 | `/app` | Stat cards, quick links, jobs table | Dark table header |
 | `/app/documents` | `LibraryFilters`, table, View, Details, bulk delete + `ConfirmDialog` | Filter chips |
 | `/app/documents/[id]` | `DocumentViewer`, `DocumentDetails`, `DocumentActions`, OCR, `DocumentAi`, `DocumentPractice` | |
 | `/app/stats` | `StatsToolbar`, `StatsDashboard` | Chart palette §2.4; scope chips |
-| `/app/settings` | Groq form | Stamp kicker |
+| `/app/settings` | Profile / Password / Language model; `PasswordField`; strength meter | Hash sections |
 | `/app/convert` | `FilePickerRail` / Uploader, chips, ink convert | Chip selection ink |
 | `/app/merge` | `MergePacketBuilder`, order controls | |
 | `/app/ocr` | Uploader, stamp extract, JSON panel | Stamp primary |

@@ -1,7 +1,8 @@
 """Smart Documents Hub HTTP application.
 
-Convert, merge, and extract structured data from documents; optional Groq briefs and Q&A.
-OpenAPI tags and schema field text match the product documentation set in /docs.
+Convert, merge, and extract structured data from documents; optional Groq briefs, Q&A, and practice.
+Operators can update their display name and password. OpenAPI tags and schema field text match
+the product documentation set in /docs.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from .seed import seed_demo_user
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness. Public. Does not probe Redis, storage, or Groq."},
-    {"name": "auth", "description": "Register, login, and the current operator profile."},
+    {"name": "auth", "description": "Register, login, current operator profile, display-name update, and password change."},
     {"name": "documents", "description": "Upload, list, view, preview, download, and soft-delete workspace files."},
     {"name": "jobs", "description": "Convert, merge, and OCR jobs, including status polling."},
     {"name": "ocr", "description": "Classified extraction results and smartdocs.extraction.v2 JSON export."},
@@ -87,8 +88,9 @@ app = FastAPI(
     description=(
         "Operations workspace API: convert images and office files, merge ordered packets, "
         "run OCR with document classification, export smartdocs.extraction.v2 JSON, "
-        "optionally brief, question, and generate practice questions for a file with a per-operator Groq key, and review "
-        "workspace statistics (existing, deleted, or all). Product documentation: docs/ in the repository."
+        "optionally brief, question, and generate practice questions for a file with a per-operator Groq key, "
+        "manage the operator profile and password, and review workspace statistics "
+        "(existing, deleted, or all). Product documentation: docs/ in the repository."
     ),
     openapi_tags=OPENAPI_TAGS,
 )

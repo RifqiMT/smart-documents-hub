@@ -1,8 +1,9 @@
 # Variables Catalog
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
-**Purpose:** Canonical dictionary of product, domain, and configuration variables. Every row includes the identifier used in code, a friendly name for stakeholders, a definition, a formula (or assignment rule), where the value appears, and a realistic example.
+**Version:** 1.0.0 plus Unreleased  
+**Purpose:** Canonical dictionary of product, domain, and configuration variables. Every row includes the identifier used in code, a friendly name for stakeholders, a definition, a formula (or assignment rule), where the value appears, and a realistic example.  
+**Aligned with source:** 31 August 2026
 
 Related: [Extraction schema](./EXTRACTION_SCHEMA.md), [Data model](./DATA_MODEL.md), [Metrics](./METRICS.md), [API](./API.md).
 
@@ -150,6 +151,22 @@ flowchart LR
   apply_answer --> DocumentQuiz
 ```
 
+### 1.5 How identity variables connect
+
+```mermaid
+flowchart LR
+  UserCreate --> User
+  UserLogin --> access_token
+  User --> access_token
+  UserProfileUpdate --> User.name
+  PasswordChange --> User.hashed_password
+  User.hashed_password --> verify_password
+  verify_password --> access_token
+  User --> groq_configured
+  User.name --> Chrome[Workspace chrome / rail]
+  groq_configured --> ModelChip[Model on chip]
+```
+
 ---
 
 ## 2. Identity and session
@@ -158,9 +175,13 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | `User.id` | Operator ID | Stable unique identifier for the workspace operator. | System generated UUID v4 string. | Table `users.id`; JWT `sub`; web/mobile `User.id`. | `3f2c1a90-8b44-4c1e-9d77-0a1b2c3d4e5f` |
 | `User.email` | Email | Login identifier. Stored lowercase. Unique. | User input, normalized with `.lower()`. | `users.email`; `/auth/register`; `/auth/login`; `/auth/me`; sidebar. | `amina@sharedservices.example` |
-| `User.name` | Display name | Name shown in the workspace chrome. | User input; length 1–120. | `users.name`; `/auth/me`; web sidebar. | `Amina Okonkwo` |
-| `User.hashed_password` | Password hash | bcrypt hash of the password. Never returned by the API. | `hash_password(password)` via passlib bcrypt. | `users.hashed_password` only. | `$2b$12$…` (not displayed) |
+| `User.name` | Display name | Name shown in the workspace chrome. | User input at register; updatable via `PATCH /auth/me`. Trimmed; length 1–120 after strip. Blank after trim → 422. | `users.name`; `/auth/me`; `PATCH /auth/me`; Settings Profile; web sidebar / mobile signed-in card. | `Amina Okonkwo` |
+| `User.hashed_password` | Password hash | bcrypt hash of the password. Never returned by the API. | `hash_password(password)` via passlib bcrypt. Replaced on `POST /auth/password`. | `users.hashed_password` only. | `$2b$12$…` (not displayed) |
 | `password` | Password | Secret used at register and login. | User input; minimum 8 characters. | Register and login forms; `UserCreate.password`. | `correct-horse` (never logged) |
+| `current_password` | Current password | Existing secret supplied to authorize a password change. | User input; verified with `verify_password`. Wrong value → 401. | Settings Password; `PasswordChange.current_password`. | (never logged) |
+| `new_password` | New password | Replacement sign-in secret. | User input; minimum 8 characters. Must differ from `current_password` (400 if equal). Stored as bcrypt only. | Settings Password; `PasswordChange.new_password`. | (never logged) |
+| `passwordStrength` | Password strength score | Client-only hint for the new-password field. | `0` empty; `1` length < 8; `2` length 8–11; `3` length ≥ 12. Does not change API validation. | Web and mobile Settings Password meter (stamp / sepia / forest). | `2` |
+| `PROFILE_UPDATED_EVENT` | Profile updated event | Browser event so the rail refreshes after a name save. | Assigned `"sdh-profile-updated"`; `emitProfileUpdated()` after successful `PATCH /auth/me`. | `apps/web/src/lib/api.ts`; app layout. | `sdh-profile-updated` |
 | `User.created_at` | Account created | Timestamp when the operator row was inserted. | Database `now()` on insert. | `users.created_at`; `/auth/me`. | `2026-08-16T09:12:00+00:00` |
 | `access_token` | Access token | JWT authorizing API calls. | `jwt.encode({sub: User.id, exp}, SECRET_KEY, HS256)`. | `/auth/register`, `/auth/login`; web `localStorage.sdh_token`; mobile SecureStore `sdh_token`. | `eyJhbGciOiJIUzI1NiJ9…` |
 | `token_type` | Token type | OAuth-style type for the access token. | Assigned `"bearer"`. | `TokenResponse.token_type`. | `bearer` |
@@ -221,7 +242,7 @@ flowchart LR
 | `Job.created_at` | Enqueued | When the job row was created. | Database `now()`. | Timeline buckets. | `2026-08-16T10:02:00+00:00` |
 | `duration_ms` | Duration | Processing time in milliseconds. | If both timestamps set: `int((completed_at - started_at).total_seconds() * 1000)`, else `null`. | `Job.duration_ms`; Overview; `avg_processing_ms`. | `2840` |
 | `target` | Output format | Convert export format. | User selection; default `pdf`; aliases via `TARGET_ALIASES`. | Convert UI; `ConvertRequest.target`; `job.meta.target`. | `docx` |
-| `convert_if_needed` | Convert before OCR | Whether OCR may convert non-PDF sources first. | Default `true` on `OcrRequest`. | `POST /jobs/ocr`. | `true` |
+| `convert_if_needed` | Convert before OCR | Request flag accepted on OCR enqueue. | Default `true` on `OcrRequest`; stored in job `meta`. The OCR pipeline **always** converts non-PDF/non-image sources; the worker does not currently read this flag. | `POST /jobs/ocr`. | `true` |
 | `QUEUE_KEY` | Worker queue | Redis list the worker blocks on. | Assigned `smartdocs:jobs`. | `apps/api/app/worker.py`. | `smartdocs:jobs` |
 
 ---
@@ -557,7 +578,7 @@ These names are environment variables consumed by `Settings` (case-insensitive) 
 | `APP_NAME` | Application name | Product title. | Assigned; default `Smart Documents Hub`. | FastAPI title; `/health`. | `Smart Documents Hub` |
 | `SECRET_KEY` | Signing secret | HMAC key for JWT and Fernet wrapping of Groq keys. | Operator-assigned; **must change in production**. | `.env`; `create_access_token`; `secrets.py`. | Long random string |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Session length | Minutes until JWT expiry. | Default `10080` (7 days). | Auth tokens. | `10080` |
-| `ALGORITHM` | JWT algorithm | Signing algorithm. | Assigned `HS256`. | `security.py`. | `HS256` |
+| `ALGORITHM` | JWT algorithm | Signing algorithm. | Assigned `HS256`. | `.env` `ALGORITHM`; `security.py`. | `HS256` |
 | `DEMO_SEED` | Seed demo operator | Whether to create the demo user on startup. | Boolean; default `true` locally; Compose API `true`, worker `false`. | `main.py` startup. | `true` |
 | `DATABASE_URL` | Database URL | SQLAlchemy URL. | Default SQLite `./data/smartdocs.db`; Compose Postgres. | `db.py`. | `postgresql+psycopg://smartdocs:smartdocs@postgres:5432/smartdocs` |
 | `REDIS_URL` | Redis URL | Queue connection. | Default `redis://localhost:6379/0`. | Worker; `enqueue_job`. | `redis://redis:6379/0` |
@@ -619,6 +640,8 @@ These names appear in React/Expo screens. They are session UI state, not databas
 | `LibraryFilters.category` | Type filter | Restrict to a classified type, `unclassified`, or `all`. | User selection. | Library filters. | `invoice` |
 | `LibraryFilters.ocr` | OCR filter | `all`, `yes` (`has_ocr`), or `no`. | User selection. | Library filters. | `yes` |
 | `LibraryFilters.sort` | Library sort | `newest`, `oldest`, `name_asc`, `name_desc`, `size_desc`, `size_asc`. | User selection; default `newest`. | Library filters. | `size_desc` |
+| `settingsSection` | Settings section | Which Settings panel is visible. | User selection; web hash `#profile` \| `#password` \| `#model`; mobile segmented control. | Settings. | `password` |
+| `passwordVisible` | Password revealed | Whether a secret field is showing clear text. | User toggle; default hidden. | `PasswordField` (web), `SecretField` (mobile). | `false` |
 
 ---
 

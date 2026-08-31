@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { api, setToken } from "../lib/api";
 import { colors } from "../lib/theme";
-import { Body, Button, Card, CardBody, CardHeader, Field, Kicker, Screen, Title } from "../lib/ui";
+import { Body, Button, Card, CardBody, CardHeader, Field, Kicker, Screen, SecretField, Title } from "../lib/ui";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function LoginScreen() {
             placeholder="Email"
           />
           <Text style={{ marginTop: 14, fontSize: 13, color: colors.muted }}>Password</Text>
-          <Field value={password} onChangeText={setPassword} secureTextEntry placeholder="Password" />
+          <SecretField value={password} onChangeText={setPassword} placeholder="Password" />
           {error ? <Text style={{ color: colors.stamp, marginTop: 12 }}>{error}</Text> : null}
           <Button label={busy ? "Signing in…" : "Enter workspace"} tone="ink" onPress={submit} disabled={busy} style={{ marginTop: 18 }} />
           </CardBody>

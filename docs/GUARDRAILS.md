@@ -1,9 +1,10 @@
 # Guardrails
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Audience:** Product, engineering, design, and anyone extending the apps  
-**Purpose:** Binding technical and business limitations. If a proposal conflicts with this file, change this file deliberately (with a changelog entry) or reject the proposal.
+**Purpose:** Binding technical and business limitations. If a proposal conflicts with this file, change this file deliberately (with a changelog entry) or reject the proposal.  
+**Aligned with source:** 31 August 2026
 
 Related: [PRD non-goals](./PRD.md), [Technical guidelines](./TECH_GUIDELINES.md), [Business guidelines](./BUSINESS_GUIDELINES.md).
 
@@ -75,8 +76,8 @@ Each guardrail has an ID, a statement, a rationale, and what to do instead.
 | TG-10 | Entity caps | Phones/dates/amounts **30**, URLs **20** | `extract_fields` |
 | TG-11 | Merge minimum | **2** documents | `MergeRequest` |
 | TG-12 | Convert minimum | **1** document | `ConvertRequest` |
-| TG-13 | Password minimum | **8** characters | `UserCreate` |
-| TG-14 | Display name | **1–120** characters | `UserCreate` |
+| TG-13 | Password minimum | **8** characters | `UserCreate`, `PasswordChange.new_password` |
+| TG-14 | Display name | **1–120** characters after trim | `UserCreate`, `UserProfileUpdate`; blank after strip → 422 |
 | TG-15 | JWT lifetime | Default **10,080** minutes (7 days) | `ACCESS_TOKEN_EXPIRE_MINUTES` |
 | TG-16 | Chat completion temperature | **0.2** (brief, Q&A); **0.35** (practice generation) | `chat_completion` / `create_quiz` |
 | TG-17 | Unlabeled passages | Max **100** | `collect_unlabeled` |
@@ -106,10 +107,10 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | TG-28 | Redis is a **queue**, not a database of documents. Do not put file bytes on Redis. |
 | TG-29 | Do **not expose Redis** to the public internet. |
 | TG-30 | SQLite is for **local** development. Shared deploys use PostgreSQL. |
-| TG-31 | Additive schema changes in 1.0.x follow the existing `ensure_*` startup pattern or proper migrations — do not edit SQLite files by hand in production. |
+| TG-31 | Additive schema changes follow the existing `ensure_*` startup pattern or proper migrations — do not edit SQLite files by hand in production. |
 | TG-32 | Worker crash loop: retry in **3 seconds**; do not exit-loop without logs. |
 | TG-52 | Statistics `scope` is `existing`, `deleted`, or `all`. Do not mix operators. Orphan job references (hard-deleted ids from the pre-soft-delete era) count only in `deleted` and `all`. |
-| TG-53 | Library filters run **on the client**. Do not add a filtered list API unless a later PRD requires server-side search. |
+| TG-54 | `OcrRequest.convert_if_needed` is accepted and stored on job `meta`. Do not document it as a user-facing toggle until the worker reads it. OCR always converts non-PDF/non-image sources. |
 
 ### 4.4 Security
 
@@ -117,8 +118,8 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | --- | --- |
 | TG-33 | Change `SECRET_KEY` before any shared deployment. Default is public in `.env.example`. |
 | TG-34 | JWT and Groq-key Fernet **both derive from `SECRET_KEY`**. Rotating the key invalidates sessions **and** stored Groq keys. |
-| TG-35 | Passwords: bcrypt only. Never log passwords or Groq keys. |
-| TG-36 | API never returns `hashed_password` or decrypted Groq keys — only `hint`. |
+| TG-35 | Passwords: bcrypt only. Never log passwords or Groq keys. Password change requires the current password; the new password must differ. |
+| TG-36 | API never returns `hashed_password` or decrypted Groq keys — only `hint`. Profile GET/PATCH returns `UserOut` only. |
 | TG-37 | CORS is an allow-list plus a **localhost/LAN regex**. Do not set `allow_origins=["*"]` with credentials. |
 | TG-38 | All document, job, OCR, insight, and chat queries **filter `user_id`**. A 404 is the correct response for another user’s id (do not leak existence beyond that pattern already used). |
 | TG-39 | Soft delete must remove the **blob and cached preview PDF** and set `deleted_at`. Do not purge OCR / insight / chat / quiz rows (statistics depend on them). |
@@ -156,7 +157,9 @@ Raising TG-01 or TG-02 requires a memory review of workers (PDF raster at scale 
 | UG-03 | Stamp red is not a general primary for every screen — convert/merge stay ink. |
 | UG-04 | Do not hide `error_message` behind generic “Something went wrong.” |
 | UG-05 | Sidebar remains text-first; do not icon-only the information architecture. |
-| UG-06 | No dark-mode canvas in 1.0.0. |
+| UG-06 | No dark-mode canvas. `colorScheme` is light. |
+| UG-07 | Client password-strength meters are hints, not a second validation policy. The API remains “minimum eight characters.” |
+| UG-08 | The credit footer is attribution, not a feature surface. Do not replace it with analytics or a newsletter form. |
 
 ---
 

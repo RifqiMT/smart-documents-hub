@@ -5,7 +5,7 @@ import { api, type Document, type OcrResult } from "../../lib/api";
 import { ViewOriginalButton } from "../../lib/DocumentPreview";
 import { formatBytes, formatDate, prettyCategory } from "../../lib/format";
 import { colors, fonts } from "../../lib/theme";
-import { Button, Card, CardBody, CardHeader, PageHero, Section, SkeletonHero, SkeletonList } from "../../lib/ui";
+import { Button, Card, CardBody, CardHeader, CreditFooter, PageHero, Section, SkeletonHero, SkeletonList } from "../../lib/ui";
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -60,7 +60,7 @@ export default function DocumentDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: doc?.original_filename || "Details", headerBackTitle: "Library" }} />
-      <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.paper }} contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 20 }}>
         {error ? <Text style={{ color: colors.stamp, marginBottom: 12 }}>{error}</Text> : null}
         {!doc ? (
           <>
@@ -148,6 +148,7 @@ export default function DocumentDetailScreen() {
             </Section>
           </>
         )}
+        <CreditFooter />
       </ScrollView>
     </>
   );

@@ -1,8 +1,9 @@
 # Technical Guidelines
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Audience:** Engineers extending `apps/api`, `apps/web`, or `apps/mobile`  
+**Aligned with source:** 31 August 2026  
 **Related:** [Architecture](./ARCHITECTURE.md), [Guardrails](./GUARDRAILS.md), [Documentation standard](./DOCUMENTATION_STANDARD.md)
 
 ---
@@ -39,7 +40,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 | OCR | pytesseract / Tesseract; RapidOCR ONNX; langdetect | `OCR_PROVIDER=auto` |
 | LLM | httpx → Groq OpenAI-compatible API | Per-user key; default `openai/gpt-oss-120b` |
 | Crypto | cryptography Fernet wrapping Groq keys | Derived from `SECRET_KEY` |
-| Web | Next.js 15, React 19, Tailwind 3.4, Recharts 2.15, TypeScript 5.7 | Node 20+ |
+| Web | Next.js 15.5, React 19, Tailwind 3.4, Recharts 2.15, TypeScript 5.7 | Node 20+ |
 | Mobile | Expo 52, RN 0.76, Expo Router 4, SecureStore | |
 
 ---
@@ -76,7 +77,7 @@ Do not add a fourth runtime (for example a separate Node conversion service) wit
 
 ### 3.5 Tests
 
-Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, LLM routing, practice grading, document delete/preview, jobs, or statistics. Prefer fast unit tests without Tesseract when possible.
+Add or extend tests in `apps/api/tests/` when changing classify, conversion targets, extraction layout, LLM routing, practice grading, document delete/preview, jobs, statistics, or auth profile/password. Prefer fast unit tests without Tesseract when possible.
 
 ---
 
@@ -110,7 +111,7 @@ Compose services: `postgres`, `redis`, `api`, `worker`, `web`. Shared volume `st
 4. Multiple API replicas behind a load balancer with the same `SECRET_KEY`.
 5. Do not publish Redis.
 
-Stats are computed in-process over the operator’s rows — acceptable for a desk, not for a million-document tenant (there is no such tenant in 1.0.0).
+Stats are computed in-process over the operator’s rows — acceptable for a desk, not for a million-document tenant (there is no such tenant in this version).
 
 ---
 

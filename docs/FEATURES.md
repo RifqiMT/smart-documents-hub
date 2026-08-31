@@ -1,18 +1,21 @@
 # Feature Catalog
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
-**IDs:** Used in [TRACEABILITY.md](./TRACEABILITY.md)
+**Version:** 1.0.0 plus Unreleased  
+**IDs:** Used in [TRACEABILITY.md](./TRACEABILITY.md)  
+**Aligned with source:** 31 August 2026
 
 ---
 
 ## FEAT-AUTH — Identity
 
-Register, login, JWT bearer sessions, `/auth/me`, sign-out on clients, optional demo seed.
+Register (web and API), login, JWT bearer sessions, `/auth/me`, **display-name update**, **password change**, sign-out on clients, optional demo seed.
 
-**Benefits:** Isolated workspaces; no anonymous upload.  
-**Logic:** bcrypt hash; JWT `sub` = user id; 7-day default expiry.  
-**UI:** `/login`, `/register`, mobile login, sidebar sign out.
+**Benefits:** Isolated workspaces; no anonymous upload; operators can correct the chrome name and rotate a password without a maintainer.  
+**Logic:** bcrypt hash; JWT `sub` = user id; 7-day default expiry; `PATCH /auth/me` trims name; `POST /auth/password` verifies the current hash and rejects the same password.  
+**UI:** `/login`, `/register` (web only), mobile login, Settings Profile / Password, sidebar sign out. Password fields reveal or hide the typed value.
+
+**Tests:** `test_auth.py`.
 
 ---
 
@@ -87,7 +90,7 @@ Labeled fields, entities, key-values, line items, sections, lists, unlabeled lef
 Per-user Groq key (encrypted), model picker (GPT-OSS 120B default, GPT-OSS 20B, Qwen 3.6 27B), file brief, grounded chat, 24k context, alias map for retired Llama/Gemma ids, fallback catalog.
 
 **Benefits:** Ask “what is the due date?” without re-reading.  
-**UI:** Settings, `/app/ask`, `DocumentAi` on document detail, mobile Q&A/Settings.
+**UI:** Settings (Profile / Password / Language model), `/app/ask`, `DocumentAi` on document detail, mobile Q&A/Settings.
 
 ---
 
@@ -114,15 +117,15 @@ Volume, quality, mix, 14-day activity, job pipeline, library composition, OCR te
 
 Landing, auth, workspace IA, documentary theme.
 
-**Stack:** Next 15, React 19, Tailwind 3.4, Recharts, lucide-react.
+**Stack:** Next 15.5, React 19, Tailwind 3.4, Recharts, lucide-react. Credit footer on landing, auth, and workspace chrome.
 
 ---
 
 ## FEAT-MOB — Expo client
 
-Tabs for the same jobs; camera and library; SecureStore; configurable API URL.
+Tabs for the same jobs; camera and library; SecureStore; configurable API URL; login only (no register screen); convert target chips omit RTF.
 
-**Stack:** Expo 52, RN 0.76, Expo Router.
+**Stack:** Expo 52, RN 0.76, Expo Router. Every `Screen` includes the product credit footer.
 
 ---
 
@@ -134,7 +137,7 @@ Health, CORS, Compose (Postgres, Redis, API, worker, web), `.env` settings, Open
 
 ## FEAT-QA — Automated tests
 
-`test_classify.py`, `test_conversion.py`, `test_ocr_layout.py`, `test_llm.py`, `test_quiz.py`, `test_documents.py`, `test_jobs.py`, `test_stats.py`.
+`test_classify.py`, `test_conversion.py`, `test_ocr_layout.py`, `test_llm.py`, `test_quiz.py`, `test_documents.py`, `test_jobs.py`, `test_stats.py`, `test_auth.py`.
 
 ---
 

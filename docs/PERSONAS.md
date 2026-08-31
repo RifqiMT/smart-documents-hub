@@ -1,7 +1,8 @@
 # User Personas
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
+**Aligned with source:** 31 August 2026  
 **How to use:** Each persona maps to stories in [USER_STORIES.md](./USER_STORIES.md) and rows in the [traceability matrix](./TRACEABILITY.md). Personas are archetypes, not accounts in the database. The only seeded account is the demo operator (`demo@example.com`) used for local evaluation.
 
 ---
@@ -66,6 +67,7 @@ Amina sits on a document-control desk. Couriers drop paper that is scanned to JP
 - Keep a library of originals and outputs so she can re-download yesterday’s work.
 - Filter the library by type, format, or OCR status when the list is long.
 - When a file is ambiguous, write a brief and ask “Who is this addressed to?”
+- Keep the display name on the rail accurate, and rotate the password from Settings without calling IT.
 
 ### Frustrations
 
@@ -75,7 +77,7 @@ Amina sits on a document-control desk. Couriers drop paper that is scanned to JP
 
 ### Jobs in this product
 
-Convert, Merge, Library, Overview (recent jobs), optional Q&A and practice after OCR.
+Convert, Merge, Library, Overview (recent jobs), Settings (profile and password), optional Q&A and practice after OCR.
 
 ### Success looks like
 
@@ -205,7 +207,7 @@ Noah photographs notices, delivery notes, and whiteboards. He needs to convert a
 
 ### Jobs in this product
 
-Mobile login, Convert, Merge, OCR, Library, Home stats snapshot, Q&A Practice mode, Settings.
+Mobile login, Convert, Merge, OCR, Library, Home stats snapshot, Q&A Practice mode, Settings (profile, password, Groq). He registers on the web if he needs a new account; the phone has login only.
 
 ### Success looks like
 
@@ -320,7 +322,7 @@ Compose is healthy; `GET /health` returns ok; a script can register, upload, and
 
 | Capability | P-OPS | P-AP | P-KYC | P-FLD | P-LEAD | P-IT |
 | --- | --- | --- | --- | --- | --- | --- |
-| Register / sign in | P | P | P | P | S | P |
+| Register / sign in | P | P | P | S* | S | P |
 | Convert | P | S | S | P | — | S |
 | Merge | P | S | S | S | — | S |
 | OCR + JSON | S | P | P | S | — | S |
@@ -328,7 +330,8 @@ Compose is healthy; `GET /health` returns ok; a script can register, upload, and
 | Practice questions | S | S | S | S | — | S |
 | Library | P | P | P | P | S | S |
 | Statistics | S | S | S | — | P | S |
-| Settings (Groq) | S | S | P | S | — | P |
+| Settings (profile / password / Groq) | P | P | P | P | S | P |
 | Docker / API | — | — | — | — | — | P |
 
-P = primary, S = secondary, — = not a job for this persona.
+P = primary, S = secondary, — = not a job for this persona.  
+\* P-FLD signs in on the phone (primary). Registration is web/API only; the Expo app has no register screen.

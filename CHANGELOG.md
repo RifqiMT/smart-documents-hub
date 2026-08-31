@@ -12,6 +12,11 @@ Product documentation for the current version lives in [`docs/`](./docs/README.m
 
 ### Added
 
+- **Account settings:** operators can update the display name (`PATCH /auth/me`) and change the sign-in password (`POST /auth/password`) after verifying the current password. Blank names return 422; the same password is rejected with 400. Web and mobile Settings use three sections — Profile, Password, and Language model (Groq). Web deep-links with `#profile`, `#password`, and `#model`.
+- Password fields on login, register, and Settings reveal or hide the typed value (`PasswordField` on web, `SecretField` on mobile). Settings shows a client-side strength meter (stamp / sepia / forest) for the new password; it does not change the API’s eight-character minimum.
+- Product credit footer on the web landing, auth, and workspace chrome, and on every mobile `Screen`: “Developed, managed, and maintained by Rifqi Tjahyono,” with LinkedIn and website links.
+- API tests for profile update and password change (`apps/api/tests/test_auth.py`).
+- Product documentation refresh (31 August 2026) covering account settings, password reveal, credit footer, Next.js 15.5, and alignment of the documentation set with source.
 - Practice questions generated from an imported file (Groq JSON, 4–16 questions, default 8). Operators answer multiple-choice and short questions, see a file-grounded explanation after each attempt, and track topic mastery (80% on the latest try). Web: `/app/practice` and document detail. Mobile: Practice mode on the Q&A tab.
 - API: `GET/POST /documents/{id}/quiz`, `POST /documents/{id}/quiz/answers`, `POST /documents/{id}/quiz/reset`. Answers stay hidden until attempted.
 - Library **filters** on web and mobile: search, kind, format, classified type, OCR presence, and sort (newest, oldest, name, size). Filtering is client-side on the operator’s library list.
@@ -19,6 +24,10 @@ Product documentation for the current version lives in [`docs/`](./docs/README.m
 - Product documentation refresh (20 August 2026) covering soft delete, statistics scope, library filters, expanded metrics, design tokens, guardrails, and traceability.
 
 ### Changed
+
+- **Settings** is no longer Groq-only: Profile and Password sit beside the language-model panel on web and mobile.
+- Root `.env.example` is a single copy of each variable (previously duplicated) and now documents `ALGORITHM` and `WORKER_QUEUE`.
+- Next.js console pin documented as **15.5.x** (package `^15.5.23`). Type remains **Manrope** on web and mobile; serif aliases map to the same family.
 
 - **Document preview:** View dialogs portal to `document.body` so they sit above animated workspace sections. Office files (DOC/DOCX, XLS/XLSX, PPT/PPTX, ODT/ODS/ODP, RTF, TXT, CSV) open as a cached PDF via `GET /documents/{id}/preview-pdf`, with an extracted-text fallback and slide/sheet sections. Ask and Practice panels use tighter flex scrolling so chat and practice headers no longer overlap the preview.
 - **Convert and merge outputs** are automatically read, classified, and stored with an `OcrResult` (same pipeline as OCR) so library outputs show a document type and work in Q&A and Practice without a manual OCR step.
@@ -117,20 +126,10 @@ Initial product baseline. This version is the first documented release of the wo
 
 ### Security
 
-- bcrypt password hashing; JWT bearer authentication.
+- bcrypt password hashing; JWT bearer authentication; profile update and password change with current-password verification.
 - CORS allow-list plus localhost/LAN origin regex.
 - Encrypted Groq keys; keys never returned in full.
 - Guardrails requiring `SECRET_KEY` change and non-public Redis on shared deploys.
-
----
-
-## Unreleased
-
-Changes after 1.0.0 will be listed here until the next version tag.
-
-### Planned documentation practice
-
-- Every user-facing field or formula change updates `docs/VARIABLES.md` and this changelog in the same change.
 
 ---
 

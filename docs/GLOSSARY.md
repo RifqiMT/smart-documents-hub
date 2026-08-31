@@ -1,7 +1,8 @@
 # Glossary
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0
+**Version:** 1.0.0 plus Unreleased  
+**Aligned with source:** 31 August 2026
 
 Terms below are used across the documentation set. Variable-level definitions live in [VARIABLES.md](./VARIABLES.md).
 
@@ -24,6 +25,9 @@ Terms below are used across the documentation set. Variable-level definitions li
 | **Native PDF text** | Embedded text extracted without raster OCR. |
 | **OCR confidence** | Engine’s character-read confidence (0–1). |
 | **Operator** | Authenticated human using the workspace (persona-level “user”). |
+| **Profile** | Display name on `users.name`, editable from Settings without changing the login email. |
+| **Password change** | `POST /auth/password`: prove the current secret, set a new one (≥ 8 characters, must differ). |
+| **Credit footer** | Attribution line on web and mobile: maintainer name plus LinkedIn and website links. |
 | **Packet** | Ordered set of files merged to PDF. |
 | **Paper / ink / stamp / forest** | Design tokens. See Design guidelines. |
 | **Provider** | OCR backend name (`pdf-text`, `tesseract`, `rapidocr`). |

@@ -10,10 +10,6 @@
   --forest: #1f4d3a;
   --rule: #d6cbb8;
   --rail: #221e1a;
-  --muted: #5c564e;
-  --grid: #e5d9c6;
-  --radius: 1rem;
-  --radius-sm: 0.65rem;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Sentinel for StyleRecovery — only present when globals.css loaded. */
   --sdh-bundle: 1;
@@ -42,13 +38,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--stamp);
   outline-offset: 2px;
-}
-
-.hairline {
-  background-image: linear-gradient(to right, #cbbfa8 33%, rgba(255, 255, 255, 0) 0%);
-  background-position: bottom;
-  background-size: 6px 1px;
-  background-repeat: repeat-x;
 }
 
 .font-serif,
@@ -182,14 +171,6 @@ h3 {
 
   .hero-popover-label {
     @apply text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/45;
-  }
-
-  .hero-icon-wrap {
-    @apply inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-stamp ring-1 ring-ink/10 shadow-soft;
-  }
-
-  .hero-icon-wrap-sm {
-    @apply h-9 w-9 rounded-lg shadow-none ring-0;
   }
 
   .hero-highlights {
@@ -598,16 +579,8 @@ h3 {
     @apply lg:hidden;
   }
 
-  .stat-grid-dense {
-    @apply grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-6;
-  }
-
   .panel-stack {
     @apply space-y-4;
-  }
-
-  .step-rail {
-    @apply relative pl-0;
   }
 
   .action-bar {
@@ -803,10 +776,6 @@ h3 {
     @apply text-[10px] font-semibold uppercase tracking-[0.14em] text-stamp sm:text-[11px] sm:tracking-[0.16em];
   }
 
-  .muted {
-    @apply text-sm leading-relaxed text-ink/70;
-  }
-
   .card {
     @apply relative overflow-hidden rounded-xl border border-ink/10 bg-white;
     box-shadow:
@@ -881,8 +850,200 @@ h3 {
     @apply btn border border-ink/15 bg-white/70 text-ink hover:border-ink hover:bg-white;
   }
 
+  .rail-profile {
+    @apply relative mx-2.5 mb-3 overflow-hidden rounded-xl bg-paper text-ink shadow-soft;
+  }
+
+  .rail-profile::before {
+    content: "";
+    @apply absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-stamp via-forest to-stamp/40;
+  }
+
+  .rail-profile-main {
+    @apply flex items-center gap-3 px-3 pb-2.5 pt-3.5 text-left transition duration-200 hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp;
+  }
+
+  .rail-profile-avatar,
+  .header-profile-avatar {
+    @apply relative inline-flex shrink-0 items-center justify-center rounded-full font-bold;
+  }
+
+  .rail-profile-avatar {
+    @apply h-11 w-11 bg-ink text-sm text-paper shadow-soft ring-2 ring-white;
+  }
+
+  .rail-profile-dot {
+    @apply absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full ring-2 ring-paper;
+  }
+
+  .rail-profile-signout {
+    @apply flex w-full items-center justify-center gap-2 rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm font-semibold text-ink transition duration-200 hover:border-stamp/40 hover:bg-stamp/5 hover:text-stamp active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp disabled:opacity-50;
+  }
+
+  .header-profile {
+    @apply relative shrink-0;
+  }
+
+  .header-profile-btn {
+    @apply inline-flex max-w-[13rem] items-center gap-2 rounded-full border border-ink/10 bg-white py-1 pl-1 pr-2.5 shadow-soft transition duration-200 hover:-translate-y-px hover:border-ink/25 hover:shadow-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp sm:max-w-[16rem];
+  }
+
+  .header-profile-avatar {
+    @apply h-8 w-8 bg-ink text-xs text-paper ring-2 ring-paper;
+  }
+
+  .profile-menu {
+    @apply absolute right-0 top-[calc(100%+0.6rem)] z-50 w-[min(20rem,calc(100vw-1.25rem))] origin-top-right overflow-hidden rounded-xl border border-ink/10 bg-white shadow-lift;
+    animation: confirm-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .profile-menu::before {
+    content: "";
+    @apply absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-stamp via-forest to-stamp/40;
+  }
+
+  .profile-menu-signout {
+    @apply flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm font-semibold text-ink/75 transition duration-200 hover:bg-stamp/5 hover:text-stamp;
+  }
+
   .field {
     @apply mt-1.5 w-full rounded-lg border border-ink/15 bg-paper/70 px-3 py-2.5 text-sm outline-none transition duration-200 placeholder:text-ink/35 focus:border-ink focus:bg-white;
+  }
+
+  .field-secret {
+    @apply mt-1.5 flex items-stretch gap-1.5;
+  }
+
+  .field-secret .field {
+    @apply mt-0 min-w-0 flex-1;
+  }
+
+  .field-secret input::-ms-reveal,
+  .field-secret input::-ms-clear {
+    display: none;
+  }
+
+  .field-secret-toggle {
+    @apply relative z-[2] inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-ink/15 bg-white px-2.5 text-xs font-semibold text-ink/75 transition duration-200 hover:border-ink/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp sm:px-3;
+  }
+
+  .settings-shell {
+    @apply mt-6 grid items-start gap-5 sm:mt-8 sm:gap-6 lg:grid-cols-[minmax(16.5rem,20rem)_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)];
+  }
+
+  .settings-toc {
+    @apply overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-soft lg:sticky lg:top-[4.75rem];
+  }
+
+  .settings-toc::before {
+    content: "";
+    @apply block h-0.5 bg-gradient-to-r from-stamp via-forest to-stamp/40;
+  }
+
+  .settings-who {
+    @apply flex items-center gap-3.5 bg-gradient-to-br from-paper/90 to-white px-4 py-4 sm:px-5 sm:py-5;
+  }
+
+  .settings-who-avatar {
+    @apply relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-paper shadow-soft ring-2 ring-white;
+  }
+
+  .settings-who-copy {
+    @apply min-w-0 flex-1;
+  }
+
+  .settings-nav {
+    @apply flex gap-1 overflow-x-auto border-t border-ink/10 p-1.5 sm:p-2 lg:flex-col;
+    scrollbar-width: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-btn {
+    @apply flex min-w-[7.5rem] flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition duration-200 hover:bg-paper lg:min-w-0 lg:w-full lg:py-3;
+  }
+
+  .settings-nav-btn-on {
+    @apply bg-ink text-paper shadow-soft hover:bg-ink;
+  }
+
+  .settings-nav-icon {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ink/70;
+  }
+
+  .settings-nav-btn-on .settings-nav-icon {
+    @apply bg-white/10 text-paper;
+  }
+
+  .settings-nav-label {
+    @apply block text-sm font-semibold tracking-tight;
+  }
+
+  .settings-nav-hint {
+    @apply mt-0.5 block truncate text-xs text-ink/45;
+  }
+
+  .settings-nav-btn-on .settings-nav-hint {
+    @apply text-paper/65;
+  }
+
+  .settings-toc-foot {
+    @apply flex items-center justify-between gap-3 border-t border-ink/10 bg-paper/50 px-4 py-3 sm:px-5;
+  }
+
+  .settings-stage {
+    @apply min-w-0;
+  }
+
+  .settings-pane {
+    @apply overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-soft;
+    animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .settings-pane-head {
+    @apply border-b border-ink/10 bg-gradient-to-b from-paper/80 to-white px-5 py-5 sm:px-6 sm:py-6 md:px-8;
+  }
+
+  .settings-pane-kicker {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-stamp;
+  }
+
+  .settings-pane-title {
+    @apply mt-1.5 text-xl font-bold tracking-tight sm:text-2xl;
+  }
+
+  .settings-pane-desc {
+    @apply mt-2 max-w-2xl text-sm leading-relaxed text-ink/60;
+  }
+
+  .settings-pane-body {
+    @apply px-5 py-5 sm:px-6 sm:py-6 md:px-8 md:py-7;
+  }
+
+  .settings-pane-foot {
+    @apply flex flex-wrap items-center gap-3 border-t border-ink/10 bg-paper/40 px-5 py-4 sm:px-6 sm:py-5 md:px-8;
+  }
+
+  .settings-meter {
+    @apply mt-3 flex gap-1.5;
+  }
+
+  .settings-meter-seg {
+    @apply h-1.5 flex-1 rounded-full bg-ink/10 transition duration-300;
+  }
+
+  .settings-model {
+    @apply flex cursor-pointer items-start gap-3.5 rounded-xl border border-ink/15 bg-white px-4 py-3.5 transition duration-200 hover:border-ink/30;
+  }
+
+  .settings-model:has(:focus-visible) {
+    @apply outline outline-2 outline-offset-2 outline-stamp;
+  }
+
+  .settings-model-on {
+    @apply border-ink bg-paper shadow-soft;
   }
 
   .chip {
@@ -1003,10 +1164,6 @@ h3 {
     @apply tabular-nums text-ink/45;
   }
 
-  .stats-meta {
-    @apply flex flex-wrap items-center justify-between gap-3 text-xs text-ink/60;
-  }
-
   .stats-hero {
     @apply grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 xl:grid-cols-4;
   }
@@ -1082,8 +1239,7 @@ h3 {
 
   .stats-bento-main,
   .stats-bento-side,
-  .stats-bento-half,
-  .stats-bento-third {
+  .stats-bento-half {
     @apply w-full;
   }
 
@@ -1157,22 +1313,6 @@ h3 {
 
   .stats-stack {
     @apply space-y-3 sm:space-y-3.5;
-  }
-
-  .stats-confidence-bar {
-    @apply flex h-3 overflow-hidden rounded-full bg-paper ring-1 ring-inset ring-ink/5;
-  }
-
-  .stats-confidence-segment {
-    @apply h-full transition-all duration-500;
-  }
-
-  .stats-table-scroll {
-    @apply -mx-5 overflow-x-auto sm:-mx-6;
-  }
-
-  .stats-table-scroll table {
-    @apply w-full min-w-[420px];
   }
 
   .stats-category-grid {
@@ -1497,6 +1637,22 @@ h3 {
 
   .stats-field-tile {
     @apply rounded-xl border border-ink/10 bg-white px-3 py-2.5;
+  }
+
+  .credit-footer {
+    @apply mt-auto flex flex-col items-center justify-center gap-2.5 border-t border-ink/10 px-4 py-4 text-center sm:flex-row sm:gap-3 sm:px-5 lg:px-6;
+  }
+
+  .credit-footer p {
+    @apply m-0 max-w-xl text-[12px] leading-relaxed text-ink/45 sm:text-[13px];
+  }
+
+  .credit-footer-links {
+    @apply flex items-center gap-1.5;
+  }
+
+  .credit-footer-links a {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-white/80 text-ink/55 transition duration-200 ease-out hover:border-ink/25 hover:bg-white hover:text-ink;
   }
 }
 

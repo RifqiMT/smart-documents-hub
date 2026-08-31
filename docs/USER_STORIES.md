@@ -1,7 +1,8 @@
 # User Stories
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
+**Aligned with source:** 31 August 2026  
 **Format:** `As a [persona], I want [capability], so that [outcome].`  
 **IDs:** `US-<area>-<nn>` — stable identifiers used in the [traceability matrix](./TRACEABILITY.md).  
 **Personas:** [PERSONAS.md](./PERSONAS.md)
@@ -18,6 +19,8 @@ flowchart TB
     US-AUTH-01
     US-AUTH-02
     US-AUTH-03
+    US-AUTH-05
+    US-AUTH-06
     US-OPS-01
   end
   subgraph Process
@@ -61,7 +64,7 @@ flowchart TB
 
 **Acceptance:**
 
-- Given an unused email, when I submit `/register` (web) or the mobile register flow, then I receive a JWT and land in the workspace.
+- Given an unused email, when I submit `/register` (web) or `POST /auth/register`, then I receive a JWT and land in the workspace. The mobile app has **no register screen**; field operators sign in after registering on the web or via the API.
 - Given an existing email, then I see that the email is already registered (HTTP 409).
 - Password shorter than 8 characters is rejected by the API schema.
 
@@ -117,6 +120,41 @@ flowchart TB
 
 ---
 
+### US-AUTH-05 — Update the display name
+
+**Persona:** All primary personas  
+
+**Story:** As an operator, I want to change the name shown in the workspace chrome, so that the rail and Settings match how the desk addresses me.
+
+**Acceptance:**
+
+- `PATCH /auth/me` with `{ "name": "…" }` returns `UserOut` with the trimmed name.
+- Whitespace-only names return 422.
+- Unauthenticated requests return 401.
+- Web and mobile Settings → Profile save the name and refresh the chrome (`PROFILE_UPDATED_EVENT` on web).
+
+**Primary source:** `apps/api/app/routers/auth.py` (`update_profile`), `apps/web/src/app/app/settings/page.tsx`, `apps/mobile/app/(tabs)/settings.tsx`, `apps/api/tests/test_auth.py`
+
+---
+
+### US-AUTH-06 — Change the sign-in password
+
+**Persona:** All primary personas  
+
+**Story:** As an operator, I want to replace my password after proving I know the current one, so that a shared or leaked password does not keep the library open.
+
+**Acceptance:**
+
+- `POST /auth/password` with current and new password (≥ 8 characters) returns 204.
+- Wrong current password returns 401.
+- New password identical to the current one returns 400.
+- Login with the old password then fails; login with the new password succeeds.
+- Web and mobile Settings → Password; fields can reveal or hide the typed value. The strength meter is a client hint only.
+
+**Primary source:** `apps/api/app/routers/auth.py` (`change_password`), `apps/api/tests/test_auth.py`
+
+---
+
 ## Convert
 
 ### US-CVT-01 — Convert images and office files to PDF
@@ -144,7 +182,7 @@ flowchart TB
 
 **Acceptance:**
 
-- Convert UI lists all nine targets.
+- Convert UI lists all nine targets on web. Mobile convert omits the RTF chip; the API still accepts `rtf`.
 - Aliases such as `jpg` map to `jpeg`.
 - Multi-page PNG/JPEG export is a `.zip`.
 - LibreOffice is used when installed; Python export still produces a file when it is not.
@@ -505,6 +543,8 @@ flowchart TB
 | US-AUTH-02 | Login / session | FR-AUTH-02, FR-AUTH-03, FR-AUTH-06 |
 | US-AUTH-03 | Logout | FR-AUTH-06 |
 | US-AUTH-04 | Demo seed | FR-AUTH-07 |
+| US-AUTH-05 | Update display name | FR-AUTH-08 |
+| US-AUTH-06 | Change password | FR-AUTH-09 |
 | US-CVT-01 | Convert to PDF | FR-CVT-01, FR-CVT-02 |
 | US-CVT-02 | Export targets | FR-CVT-03, FR-CVT-04 |
 | US-CVT-03 | Multi-source convert | FR-CVT-05 |
@@ -523,6 +563,6 @@ flowchart TB
 | US-OVR-01 | Overview | FR-STA-01, FR-WEB-02 |
 | US-STA-01 | Statistics | FR-STA-01–07, FR-STA-09–13 |
 | US-STA-02 | Statistics scope | FR-STA-08 |
-| US-MOB-01 | Mobile | FR-MOB-01–03 |
+| US-MOB-01 | Mobile | FR-MOB-01–04 |
 | US-OPS-01 | Compose | FR-OPS-01–03 |
 | US-OPS-02 | Guardrails | NFR-10, NG-* |

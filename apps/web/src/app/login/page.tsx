@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { api, setToken } from "@/lib/api";
+import { CreditFooter } from "@/components/CreditFooter";
+import { PasswordField } from "@/components/PasswordField";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,7 +30,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_min(28rem,40vw)]">
+    <main className="flex min-h-screen flex-col bg-paper text-ink">
+      <div className="flex flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_min(28rem,40vw)]">
       <section className="hidden flex-col justify-between px-10 py-10 lg:flex xl:px-16">
           <p className="text-xs uppercase tracking-[0.28em]">Smart Documents Hub</p>
           <div>
@@ -42,7 +45,7 @@ export default function LoginPage() {
           </div>
           <p className="text-xs text-ink/45">Demo account is prefilled for evaluation.</p>
         </section>
-        <section className="flex min-h-screen flex-col justify-center px-5 py-10 sm:px-8">
+        <section className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-8">
           <p className="kicker lg:hidden">Smart Documents Hub</p>
           <h2 className="mt-3 text-4xl font-bold tracking-tight">Sign in</h2>
           <p className="mt-2 text-sm text-ink/70">Demo account is prefilled. Change it after first login in production.</p>
@@ -60,17 +63,18 @@ export default function LoginPage() {
                 required
               />
             </label>
-            <label className="block text-sm">
-              Password
-              <input
-                className="field"
+            <div>
+              <label className="text-sm" htmlFor="login-password">
+                Password
+              </label>
+              <PasswordField
+                id="login-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                type="password"
                 autoComplete="current-password"
                 required
               />
-            </label>
+            </div>
             {error ? <p className="text-sm text-stamp">{error}</p> : null}
             <button disabled={busy} className="btn-ink w-full">
               {busy ? "Signing in…" : "Enter the hub"}
@@ -86,6 +90,8 @@ export default function LoginPage() {
             Back to overview
           </Link>
         </section>
+      </div>
+      <CreditFooter />
     </main>
   );
 }

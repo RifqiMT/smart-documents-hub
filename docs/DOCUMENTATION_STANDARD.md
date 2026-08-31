@@ -1,7 +1,8 @@
 # Documentation Standard
 
 **Product:** Smart Documents Hub  
-**Applies to:** Product documentation in `docs/`, the root README and changelog, OpenAPI descriptions, schema field text, and module docstrings in source.
+**Applies to:** Product documentation in `docs/`, the root README and changelog, OpenAPI descriptions, schema field text, and module docstrings in source.  
+**Aligned with source:** 31 August 2026
 
 This standard exists so product, design, and engineering can share one vocabulary. New pages, APIs, and fields should be documented in the same shape as the files already in this folder.
 
@@ -13,7 +14,7 @@ Documentation for Smart Documents Hub must let a new teammate answer, without tr
 
 - What the product is and is not.
 - Who it is for, and which job each persona is doing.
-- Which features exist, and which stories they satisfy.
+- Which features exist, and which stories they satisfy (including account profile and password).
 - What every important variable means, how it is calculated, where it appears, and an example.
 - How success is measured (product metrics and OKRs).
 - How the interface looks and behaves.

@@ -1,9 +1,10 @@
 # Product Requirements Document (PRD)
 
 **Product:** Smart Documents Hub  
-**Version:** 1.0.0  
+**Version:** 1.0.0 plus Unreleased  
 **Status:** Implemented (describes the shipped product and the requirements it satisfies)  
 **Owner:** Product team  
+**Aligned with source:** 31 August 2026  
 **Related:** [Product documentation](./PRODUCT.md), [User stories](./USER_STORIES.md), [Traceability](./TRACEABILITY.md), [Guardrails](./GUARDRAILS.md)
 
 ---
@@ -12,7 +13,7 @@
 
 Smart Documents Hub is a document-processing workspace with a FastAPI core, a Next.js console, and an Expo mobile client. Operators authenticate, upload supported files, run convert / merge / OCR jobs, inspect classified extraction JSON, optionally brief and question a file with Groq, and review workspace statistics.
 
-This PRD is the requirements baseline for 1.0.0. New work must either fit these requirements or explicitly amend them in a later version.
+This PRD is the requirements baseline for 1.0.0 plus Unreleased work that is already in source (practice, statistics scope, soft delete, account settings). New work must either fit these requirements or explicitly amend them in a later version.
 
 ---
 
@@ -79,7 +80,7 @@ Contexts: office browser (desktop/tablet), iOS/Android with camera, local develo
 
 ### 5.1 In scope
 
-- Email/password registration and login; JWT bearer auth.
+- Email/password registration (web and API) and login (web and mobile); JWT bearer auth; display-name update; password change with current-password verification.
 - Multi-file upload with extension allow-list and size cap.
 - Convert job with selectable export target.
 - Merge job with operator-defined order.
@@ -114,6 +115,8 @@ Requirements use MoSCoW. **M** = must (shipped), **S** = should (shipped if note
 | FR-AUTH-05 | `/auth/me` returns id, email, name, created_at, and whether Groq is configured | M | `groq_configured` is true only if an encrypted key exists |
 | FR-AUTH-06 | Web stores the token in `localStorage` key `sdh_token`; mobile uses SecureStore | M | Sign-out clears the token and returns to login |
 | FR-AUTH-07 | Optional demo operator `demo@example.com` / `demo1234` when `DEMO_SEED=true` | S | Seed is idempotent and skipped when the email exists |
+| FR-AUTH-08 | An operator can update the display name (1–120 characters after trim) | M | `PATCH /auth/me`; blank/whitespace name returns 422; response is `UserOut` |
+| FR-AUTH-09 | An operator can change the password by supplying the current password and a new password of at least 8 characters | M | `POST /auth/password` returns 204; wrong current → 401; same password → 400; subsequent login uses the new password |
 
 ### 6.2 Documents
 
@@ -140,7 +143,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-JOB-01 | Convert, merge, and OCR are persisted jobs with status `queued`, `processing`, `completed`, `failed` | M | Status transitions are recorded with `started_at` / `completed_at` |
 | FR-JOB-02 | Convert accepts `document_ids` (min 1), optional `filename`, optional `target` (default `pdf`) | M | Unknown target raises a clear error |
 | FR-JOB-03 | Merge accepts `document_ids` (min 2) and optional `filename` | M | Order of IDs is the packet order |
-| FR-JOB-04 | OCR accepts `document_id` and `convert_if_needed` (default true) | M | Non-PDF/office sources are converted before OCR |
+| FR-JOB-04 | OCR accepts `document_id` and `convert_if_needed` (default true) | M | The flag is stored on job `meta`. The OCR pipeline **always** converts non-PDF/non-image sources before reading; the worker does not currently branch on the flag |
 | FR-JOB-05 | Failed jobs store `error_message` and do not throw away prior documents | M | Status `failed` is visible to the client |
 | FR-JOB-06 | When Redis is configured and reachable, jobs may be processed by the worker | S | Fallback: in-process `process_job` |
 | FR-JOB-07 | Clients poll job status until completed/failed or 90 attempts × 1s | M | Timeout error if still running |
@@ -220,9 +223,11 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | FR-WEB-05 | OCR UI copy and download JSON | M | Clipboard + attachment download |
 | FR-WEB-06 | Statistics page charts timeline, categories, types, languages, buckets | M | Recharts |
 | FR-WEB-07 | Unauthenticated `/app` redirects to login | M | Token check in layout |
+| FR-WEB-08 | Settings has Profile, Password, and Language model sections | M | Hash `#profile` / `#password` / `#model`; password fields reveal/hide; strength meter is client-only |
 | FR-MOB-01 | Tabs: Home, Convert, Merge, OCR, Q&A, Library, Stats, Settings | M | Expo Router tabs |
 | FR-MOB-02 | Camera and photo library permissions for capture | M | `app.json` usage strings |
 | FR-MOB-03 | API base URL configurable via `EXPO_PUBLIC_API_URL` | M | LAN / emulator documented |
+| FR-MOB-04 | Settings mirrors Profile / Password / Model; login only (no register screen) | M | `updateProfile` / `changePassword`; convert target chips omit RTF |
 
 ### 6.9 Operability
 
@@ -250,7 +255,7 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | NFR-09 | SQLAlchemy pool_pre_ping for Postgres | `db.py` |
 | NFR-10 | Production `SECRET_KEY` must be changed | README + guardrails |
 | NFR-11 | Redis port must not be public | README + guardrails |
-| NFR-12 | Tests cover classify, conversion targets, OCR layout, Groq settings/chat, quiz, documents, jobs, and stats | `apps/api/tests/` |
+| NFR-12 | Tests cover classify, conversion targets, OCR layout, Groq settings/chat, quiz, documents, jobs, stats, and auth profile/password | `apps/api/tests/` |
 
 ---
 
@@ -268,6 +273,9 @@ Supported extensions: `.jpg .jpeg .png .bmp .tif .tiff .heif .heic .webp .gif .j
 | UX-08 | Mobile tab bar uses paper background, stamp active tint |
 | UX-09 | Cards use ~1rem radius and soft lift (`shadow-soft` / `shadow-lift`); do not add heavy drop shadows |
 | UX-10 | Destructive library actions use a confirm dialog before calling delete |
+| UX-11 | Password and Groq key inputs offer Show / Hide; they never echo a stored hash or full Groq key |
+| UX-12 | A product credit footer names the maintainer on landing, auth, workspace, and mobile screens |
+| UX-13 | Settings password strength is a client hint (stamp / sepia / forest); it does not change API validation |
 
 Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
 
@@ -311,11 +319,11 @@ Full tokens: [Design guidelines](./DESIGN_GUIDELINES.md).
 
 ## 12. Release criteria (1.0.0)
 
-- [x] Auth, upload, convert, merge, OCR, stats, settings, brief, Q&A, practice available on API and web.
-- [x] Mobile tabs cover the same jobs, including Library.
+- [x] Auth (including profile and password), upload, convert, merge, OCR, stats, settings, brief, Q&A, practice available on API and web.
+- [x] Mobile tabs cover the same jobs, including Library; Settings covers profile, password, and Groq.
 - [x] Docker Compose starts the production-shaped stack.
 - [x] Extraction schema versioned as `smartdocs.extraction.v2`.
-- [x] API tests for classify, conversion, OCR layout, LLM, quiz, documents, jobs, and stats.
+- [x] API tests for classify, conversion, OCR layout, LLM, quiz, documents, jobs, stats, and auth.
 - [x] Product documentation set in `docs/` aligned with source.
 
 ---
